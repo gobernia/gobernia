@@ -234,8 +234,9 @@ export async function getOrdenCadena(): Promise<OrdenCadena> {
 }
 
 /**
- * Descarga el ACTA de la sesión como PDF de 5 apartados (Datos, Orden del día,
- * Análisis, Acuerdos, Resumen). Mismo patrón blob que `downloadOrdenPdf`.
+ * Descarga el ACTA del plan como PDF de 6 apartados (Datos, Orden del día,
+ * Análisis, Acuerdos sugeridos, Acuerdos adoptados, Resumen). Mismo patrón
+ * blob que `downloadOrdenPdf`.
  */
 export async function downloadActaPdf(): Promise<void> {
   const r = await api.get("/annual-plan/acta/pdf", { responseType: "blob" })

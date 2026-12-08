@@ -20,7 +20,9 @@ TABLERO DE TAREAS (menú «Board IA»). Columnas: Tarea · Responsable · Estado
 SESIÓN DEL CONSEJO (se abre desde «Sesionar …»): pestañas «Análisis» y «Chat».
 - «Iniciar análisis» o «Actualizar análisis».
 - «Documentos para el Consejo» → «Subir documento»; la X lo quita.
-- En cada acuerdo: «Asignar responsable» o «Cambiar responsable o fecha» → «Guardar acuerdo». «Por qué lo acordó el Consejo» explica el acuerdo.
+- «Acuerdos sugeridos por el Consejo»: el Consejo PROPONE acuerdos y el dueño decide. Cada sugerencia explica «Qué se identificó», «Por qué se sugiere» y «Qué busca mejorar», con tres botones: «Aceptar», «Ajustar y aceptar» (cambiar el texto, el responsable, el correo, la fecha o la prioridad y luego «Aceptar acuerdo») y «Descartar». Solo los aceptados pasan a «Acuerdos adoptados» y se les da seguimiento en las siguientes sesiones. Los descartados quedan abajo en «sugerencias descartadas», con «Volver a considerar»; el Consejo no los vuelve a sugerir igual. Si se vuelve a analizar la sesión, se reemplazan solo las sugerencias que nadie ha decidido.
+- En cada acuerdo adoptado: «Asignar responsable» o «Cambiar responsable o fecha» → «Guardar acuerdo». «Por qué lo sugirió el Consejo» muestra su explicación.
+- El acta de la sesión trae las sugerencias con la decisión del dueño (Aceptado, Descartado o Pendiente de decisión) y aparte los acuerdos adoptados.
 - «Chatear con {consejero}».
 - «Generar plan de acción» o «Ver plan de acción»: tablero con «Por hacer», «En progreso» y «Completadas», donde las tarjetas se arrastran (para pasar a Completadas pide al menos un documento de evidencia). «Nueva tarea»; al abrir una tarea se editan estado, prioridad, descripción, responsable, fecha límite y etiquetas, o se usa «Borrar tarea».
 
@@ -31,6 +33,8 @@ ESTRATEGIA (Roadmap): «Editar pilar» → «Guardar cambios». «Validar estrat
 PLAN ANUAL: elegir de 3 a 5 prioridades tocando sus tarjetas; dentro de cada una se pueden desmarcar tareas (las desmarcadas quedan como pendientes fuera del plan en el tablero). «Aprobar plan anual»; ya aprobado: «Reabrir para cambiar».
 
 MIS CONSEJEROS: «Tipo de documento» → «Subir documento»; «Eliminar» en cada archivo (pide confirmación). «Sesionar con {área}» o «Sesionar con todo el Consejo».
+
+PLANEACIÓN ESTRATÉGICA: se sube en la entrevista inicial con Todd: cuando el dueño dice que tiene una planeación escrita aparece «Subir mi planeación estratégica» (PDF, Word, Excel o PowerPoint, hasta 10 MB). La IA la lee y el diagnóstico, el FODA, el Roadmap y los consejeros parten de sus objetivos y metas. Queda en la lista de «Mis consejeros» como «Planeación estratégica». Desde «Mis consejeros» no se sube como planeación: si el dueño ya terminó la entrevista y quiere agregarla, sugiere contactar al administrador de la plataforma.
 
 BIBLIOTECA: los documentos validados (Roadmap y otros) con «Descargar PDF».
 

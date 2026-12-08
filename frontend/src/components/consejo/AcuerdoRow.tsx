@@ -10,6 +10,7 @@
 import { useState } from "react"
 import { ChevronDown, Loader2 } from "lucide-react"
 import { patchCompromiso } from "@/lib/pm"
+import { ExplicacionAcuerdo, tieneExplicacion } from "./SugerenciaAcuerdo"
 import {
   Acuerdo,
   PRIORIDADES,
@@ -229,8 +230,8 @@ export default function AcuerdoRow({
             </div>
           )}
 
-          {/* El racional: disponible, pero no compite con el acuerdo */}
-          {acuerdo.racional && (
+          {/* La explicación del Consejo: disponible, pero no compite con el acuerdo */}
+          {tieneExplicacion(acuerdo) && (
             <div>
               <button
                 type="button"
@@ -238,13 +239,13 @@ export default function AcuerdoRow({
                 aria-expanded={abierto}
                 className="inline-flex items-center gap-1 text-[11px] text-[var(--gob-stone)] hover:text-[var(--gob-charcoal)] transition-colors"
               >
-                Por qué lo acordó el Consejo
+                Por qué lo sugirió el Consejo
                 <ChevronDown className={`h-3 w-3 transition-transform ${abierto ? "rotate-180" : ""}`} />
               </button>
               {abierto && (
-                <p className="mt-2 border-l-2 border-[var(--gob-rule)] pl-3 text-xs leading-relaxed text-[var(--gob-muted)] max-w-[72ch]">
-                  {acuerdo.racional}
-                </p>
+                <div className="mt-2 border-l-2 border-[var(--gob-rule)] pl-3">
+                  <ExplicacionAcuerdo sugerencia={acuerdo.sugerencia} racional={acuerdo.racional} />
+                </div>
               )}
             </div>
           )}

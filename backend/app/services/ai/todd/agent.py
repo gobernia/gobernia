@@ -12,6 +12,7 @@ import anthropic
 from app.core.config import settings
 from app.services.ai.agents.base import _create_with_retry, _extract_json_object, sistema_con_cache
 from app.services.ai.modelos import ajustes_ai, pedir_herramienta
+from app.services.ai.planeacion import texto_planeacion
 from app.services.ai.todd import areas
 from app.services.ai.todd.streaming import stream_turno
 
@@ -89,6 +90,11 @@ RESPONSE_TOOL = {
             "reanudar_desde": {"type": "string", "enum": ["continuar", "rehacer"],
                                "description": "Solo al editar: 'continuar' si la corrección no invalida "
                                               "respuestas posteriores, 'rehacer' si sí."},
+            "ofrecer_subir_planeacion": {
+                "type": "boolean",
+                "description": "true SOLO en el turno en que el dueño acaba de decir que SÍ tiene una "
+                               "planeación estratégica escrita: aparece el botón para subirla.",
+            },
         },
         "required": ["message", "input", "state", "done"],
     },
@@ -108,6 +114,20 @@ def build_system_prompt(state: dict | None = None) -> str:
     # El prompt fijo (identidad, datos esenciales, banco de referencia y reglas)
     # es editable en backend/prompts/todd_onboarding.md — revisión del cliente.
     return load_prompt("todd_onboarding") + _estado_txt(state)
+
+
+def planeacion_txt(planeacion: dict | None) -> str:
+    """La planeación estratégica que subió el dueño, para el final de las instrucciones (fuera del
+    expediente: Todd no la reescribe en cada turno)."""
+    texto = texto_planeacion(planeacion)
+    if not texto:
+        return ""
+    return (
+        "\n\nPLANEACIÓN ESTRATÉGICA QUE SUBIÓ EL DUEÑO (resumen que la IA leyó del documento). "
+        "Úsala como dice la regla 7: no preguntes lo que ya responde con claridad, contrasta lo "
+        "planeado con lo que el dueño cuenta y profundiza en lo que no define. NO la copies al "
+        "estado: anota ahí solo lo que el dueño confirme o cuente.\n" + texto
+    )
 
 
 def build_system_blocks(state: dict | None = None, extra: str = "") -> list[dict]:
@@ -170,6 +190,7 @@ def _normalize_turn(parsed: dict) -> dict:
         "done": _si(parsed.get("done")),
         "expects_detail": _si(parsed.get("expects_detail")) and input_type == "text",
         "reanudar_desde": parsed.get("reanudar_desde") if parsed.get("reanudar_desde") in ("continuar", "rehacer") else "continuar",
+        "subir_planeacion": _si(parsed.get("ofrecer_subir_planeacion")),
     }
 
 
@@ -213,12 +234,13 @@ def state_to_memory_buffer(state: dict) -> dict:
     }
 
 
-def run_todd_turn(messages: list[dict], state: dict | None = None, al_avanzar=None) -> dict:
+def run_todd_turn(messages: list[dict], state: dict | None = None, al_avanzar=None,
+                  planeacion: dict | None = None) -> dict:
     """Llamada de red: Sonnet produce el siguiente turno con salida ESTRUCTURADA (tool use forzado),
     así que siempre devuelve un objeto válido (nunca prosa suelta). Devuelve el turno normalizado y
     con cobertura forzada. Sin API key → un turno determinista mínimo (dev/tests sin red).
     Con `al_avanzar`, va avisando la pregunta mientras se escribe (ver streaming.py); el turno
-    que devuelve es el mismo."""
+    que devuelve es el mismo. `planeacion`: el resumen de la planeación que subió el dueño."""
     if not settings.ANTHROPIC_API_KEY:
         turno = {
             "message": "Hola, soy Todd. (Modo sin IA) ¿Cómo se llama tu empresa?",
@@ -228,7 +250,7 @@ def run_todd_turn(messages: list[dict], state: dict | None = None, al_avanzar=No
             al_avanzar({"message": turno["message"], "options": None, "input": "text"})
         return turno
     client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-    response = pedir_turno(client, al_avanzar, system=build_system_blocks(state),
+    response = pedir_turno(client, al_avanzar, system=build_system_blocks(state, planeacion_txt(planeacion)),
                            messages=build_anthropic_messages(messages))
     return enforce_coverage(_normalize_turn(_entrada_del_turno(response)))
 
@@ -261,13 +283,14 @@ def _edit_note(edited_question: str, new_answer: str) -> str:
 
 
 def run_todd_edit(messages: list[dict], edited_question: str, new_answer: str,
-                  state: dict | None = None) -> dict:
+                  state: dict | None = None, planeacion: dict | None = None) -> dict:
     """Tras una corrección: Todd ve el transcript ya corregido + una nota de edición, y decide
     'reanudar_desde' (continuar/rehacer) además del siguiente turno. Sin API key → rehacer mínimo."""
     if not settings.ANTHROPIC_API_KEY:
         return {"message": "Listo, lo dejé corregido. Continuemos.", "options": None,
                 "input": "text", "state": state or {}, "done": False, "reanudar_desde": "rehacer"}
     client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-    response = pedir_turno(client, system=build_system_blocks(state, _edit_note(edited_question, new_answer)),
-                           messages=build_anthropic_messages(messages))
+    response = pedir_turno(
+        client, system=build_system_blocks(state, planeacion_txt(planeacion) + _edit_note(edited_question, new_answer)),
+        messages=build_anthropic_messages(messages))
     return enforce_coverage(_normalize_turn(_entrada_del_turno(response)))

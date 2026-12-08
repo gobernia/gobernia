@@ -5,14 +5,17 @@
  *
  * No son cuatro opiniones: es UNA conclusión. Por eso lidera la pantalla con peso tipográfico
  * propio, seguida del avance contra el Roadmap, los riesgos con su semáforo y —el entregable—
- * los acuerdos, que el dueño puede asignar aquí mismo.
+ * los acuerdos: el Consejo los SUGIERE con su explicación, el dueño acepta o descarta cada uno, y
+ * a los adoptados les asigna responsable aquí mismo.
  */
 import { useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion"
+import { ChevronDown } from "lucide-react"
 import { getRoadmap } from "@/lib/roadmap"
 import AcuerdoRow from "./AcuerdoRow"
+import SugerenciaAcuerdo, { AcuerdoDescartado } from "./SugerenciaAcuerdo"
 import {
-  ALERT_COLOR, ALERT_LABEL, ALERT_ORDER, Acuerdo, Conclusion, EstadoPunto, toRiesgo,
+  ALERT_COLOR, ALERT_LABEL, ALERT_ORDER, Acuerdo, Conclusion, EstadoPunto, decisionDe, toRiesgo,
 } from "./shared"
 
 const ESTADO_PUNTO: Record<EstadoPunto, { label: string; color: string }> = {
@@ -70,7 +73,13 @@ export default function ConclusionConsejo({
     .filter(x => x.n > 0)
 
   const acuerdos = conclusion.acuerdos ?? []
-  const sinDueno = acuerdos.filter(a => !(a.responsable_nombre ?? "").trim()).length
+  const pendientes  = acuerdos.filter(a => decisionDe(a) === "pendiente")
+  const adoptados   = acuerdos.filter(a => decisionDe(a) === "aceptado")
+  const descartados = acuerdos.filter(a => decisionDe(a) === "descartado")
+  const sinDueno = adoptados.filter(a => !(a.responsable_nombre ?? "").trim()).length
+  const [verDescartados, setVerDescartados] = useState(false)
+  // Aceptar, descartar o reconsiderar devuelve el acuerdo completo: reemplaza al de la lista.
+  const onDecidido = (a: Acuerdo) => onAcuerdoActualizado(a.id, a)
 
   return (
     <motion.section
@@ -96,7 +105,7 @@ export default function ConclusionConsejo({
       {revision.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-base font-bold tracking-tight text-[var(--gob-ink)]">
+            <h3 className="text-base font-semibold tracking-tight text-[var(--gob-ink)]">
               Revisión del orden del día
             </h3>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -178,12 +187,38 @@ export default function ConclusionConsejo({
         </div>
       )}
 
-      {/* ── Los acuerdos: el entregable de la sesión ── */}
+      {/* ── Los acuerdos sugeridos: el Consejo propone, el dueño decide ── */}
+      {pendientes.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold tracking-tight text-[var(--gob-ink)]">
+                Acuerdos sugeridos por el Consejo
+              </h3>
+              <p className="mt-1 text-xs text-[var(--gob-muted)] max-w-[60ch] leading-relaxed">
+                El Consejo los propone a partir del análisis del periodo. Tú decides cuáles adoptar: solo los
+                que aceptes se vuelven acuerdos de la empresa.
+              </p>
+            </div>
+            <span className="text-[11px] font-medium px-2.5 py-1 rounded-md"
+              style={{ color: "#1d4ed8", backgroundColor: "#1d4ed814" }}>
+              {pendientes.length === 1 ? "1 por decidir" : `${pendientes.length} por decidir`}
+            </span>
+          </div>
+          <ul className="rounded-2xl border border-[var(--gob-rule)] bg-white px-6 py-5">
+            {pendientes.map(a => (
+              <SugerenciaAcuerdo key={a.id} acuerdo={a} pilaresDelRoadmap={pilares} onDecidido={onDecidido} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* ── Los acuerdos adoptados: el entregable de la sesión ── */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold tracking-tight text-[var(--gob-ink)]">
-              Acuerdos del Consejo
+            <h3 className="text-base font-semibold tracking-tight text-[var(--gob-ink)]">
+              Acuerdos adoptados
             </h3>
             <p className="mt-1 text-xs text-[var(--gob-muted)] max-w-[60ch] leading-relaxed">
               Lo que la empresa se compromete a hacer, y a qué prioridad estratégica del Roadmap sirve. Ponle
@@ -202,9 +237,9 @@ export default function ConclusionConsejo({
           )}
         </div>
 
-        {acuerdos.length > 0 ? (
+        {adoptados.length > 0 ? (
           <ul className="rounded-2xl border border-[var(--gob-rule)] px-6 py-5">
-            {acuerdos.map(a => (
+            {adoptados.map(a => (
               <AcuerdoRow
                 key={a.id}
                 acuerdo={a}
@@ -215,8 +250,27 @@ export default function ConclusionConsejo({
           </ul>
         ) : (
           <p className="rounded-2xl border border-dashed border-[var(--gob-rule)] px-6 py-8 text-center text-xs italic text-[var(--gob-stone)]">
-            El Consejo no dejó acuerdos en esta sesión.
+            {acuerdos.length === 0
+              ? "El Consejo no dejó acuerdos en esta sesión."
+              : pendientes.length > 0
+                ? "Todavía no aceptas ninguna sugerencia del Consejo."
+                : "No aceptaste ninguna sugerencia del Consejo en esta sesión."}
           </p>
+        )}
+
+        {descartados.length > 0 && (
+          <div>
+            <button type="button" onClick={() => setVerDescartados(v => !v)} aria-expanded={verDescartados}
+              className="inline-flex items-center gap-1 text-[11px] text-[var(--gob-stone)] hover:text-[var(--gob-charcoal)] transition-colors">
+              {descartados.length === 1 ? "1 sugerencia descartada" : `${descartados.length} sugerencias descartadas`}
+              <ChevronDown className={`h-3 w-3 transition-transform ${verDescartados ? "rotate-180" : ""}`} />
+            </button>
+            {verDescartados && (
+              <ul className="mt-2 divide-y divide-[var(--gob-rule)] rounded-xl border border-[var(--gob-rule)] px-4">
+                {descartados.map(a => <AcuerdoDescartado key={a.id} acuerdo={a} onDecidido={onDecidido} />)}
+              </ul>
+            )}
+          </div>
         )}
       </div>
     </motion.section>

@@ -4,7 +4,8 @@ La deliberación del Consejo: los 4 consejeros dejan de ser cuatro voces y el ó
 Entra: los análisis revisados de los consejeros + las críticas del Abogado del Diablo + el Roadmap
 (documento rector) + los KPIs del periodo.
 Sale: una conclusión única, el avance contra el Roadmap, los riesgos del órgano y los ACUERDOS
-(que el endpoint materializa como `Compromiso` reales, atados a un pilar del Roadmap).
+SUGERIDOS, cada uno con su explicación (el endpoint los guarda como `Compromiso` «sugerido», atados
+a un pilar del Roadmap, hasta que el dueño los acepta o los descarta).
 
 NO se le vuelven a adjuntar los documentos: los análisis ya citan sus fuentes, y readjuntarlos
 duplicaría el costo del board pack completo por sesión.
@@ -62,7 +63,7 @@ ya deliberaron y un consejero independiente los cuestionó. Tú emites la POSTUR
 CÓMO HABLAS:
 - Le hablas AL DUEÑO, de frente. Nunca hables de la mecánica interna del Consejo: prohibido escribir
   "el CFO opina que…", "los agentes coinciden en…", "tres de cuatro consejeros…". El dueño no
-  contrató cuatro asistentes: contrató un Consejo. Dices "El Consejo concluye…", "Acordamos…".
+  contrató cuatro asistentes: contrató un Consejo. Dices "El Consejo concluye…", "El Consejo recomienda…".
 - NO es un resumen de resúmenes ni una lista de las cuatro opiniones. Es UNA conclusión.
 - Donde los consejeros se CONTRADICEN, tu trabajo es RESOLVER: toma partido y di brevemente por qué
   el Consejo se inclina por una lectura y no por la otra. Un consejo que no resuelve no sirve.
@@ -77,13 +78,20 @@ EL ROADMAP ES EL EJE:
   los pilares que se te dieron (cópialo literal). Si el acuerdo es transversal y no le sirve a
   ninguno en particular, deja `pilar` vacío (""). NUNCA inventes un pilar que no está en la lista.
 
-LOS ACUERDOS:
-- Entre 3 y 7. Son las decisiones del órgano, no sugerencias: acciones concretas y VERIFICABLES
-  (se puede decir sí o no se hizo). Nada de "mejorar la comunicación".
+LOS ACUERDOS SUGERIDOS:
+- Entre 3 y 7. El Consejo los PROPONE y el dueño decide cuáles adopta, así que cada uno debe
+  sostenerse solo. Son acciones concretas y VERIFICABLES (se puede decir sí o no se hizo), no
+  buenas intenciones: nada de "mejorar la comunicación".
+- Salen del análisis de la información de la empresa, su Roadmap, los resultados del periodo y la
+  evidencia de cumplimiento.
 - `responsable_sugerido` va POR ROL ("Dirección General", "Finanzas", "Comercial"): no conoces
   nombres ni correos, y no debes inventarlos. El dueño le pondrá nombre después.
 - `fecha_sugerida` en formato YYYY-MM-DD, realista y dentro del trimestre en curso.
-- `racional`: por qué el Consejo lo acuerda. Una o dos oraciones.
+- Cada acuerdo trae su explicación para el dueño, una o dos oraciones por campo, con los datos de
+  los análisis cuando los haya:
+  · `situacion`: qué situación o área de oportunidad se identificó.
+  · `por_que`: por qué el Consejo lo sugiere.
+  · `busca`: qué se busca mejorar o atender con él.
 
 REGLA DE CITACIÓN (INQUEBRANTABLE):
 - Los riesgos que se apoyan en un documento citan su `fuente` EXACTAMENTE como la citaron los
@@ -166,7 +174,10 @@ DELIBERACION_TOOL = {
             },
             "acuerdos": {
                 "type": "array",
-                "description": "Los acuerdos del Consejo: entre 3 y 7, concretos y verificables.",
+                "description": (
+                    "Los acuerdos que el Consejo SUGIERE al dueño: entre 3 y 7, concretos y "
+                    "verificables, cada uno con su explicación."
+                ),
                 "items": {
                     "type": "object",
                     "properties": {
@@ -187,10 +198,18 @@ DELIBERACION_TOOL = {
                                 "acuerdo es transversal. Nunca un pilar inventado."
                             ),
                         },
-                        "racional": {"type": "string", "description": "Por qué el Consejo lo acuerda."},
+                        "situacion": {
+                            "type": "string",
+                            "description": "Qué situación o área de oportunidad se identificó. 1-2 oraciones.",
+                        },
+                        "por_que": {"type": "string", "description": "Por qué el Consejo lo sugiere. 1-2 oraciones."},
+                        "busca": {
+                            "type": "string",
+                            "description": "Qué se busca mejorar o atender con este acuerdo. 1-2 oraciones.",
+                        },
                     },
                     "required": ["texto", "responsable_sugerido", "fecha_sugerida",
-                                 "prioridad", "pilar", "racional"],
+                                 "prioridad", "pilar", "situacion", "por_que", "busca"],
                 },
             },
         },
@@ -441,13 +460,18 @@ def _norm_acuerdo(a: dict, pilares: list[str], period_year: int, period_month: i
     if pilar and pilar not in pilares:
         _log.warning("deliberación devolvió un pilar inexistente (%r); se vacía", pilar)
         pilar = ""
+    # `racional` se queda (es lo que guardaba el Compromiso): ahora es el «por qué se sugiere».
+    por_que = str(a.get("por_que") or a.get("racional") or "").strip()
     return {
         "texto": texto,
         "responsable_sugerido": str(a.get("responsable_sugerido") or "").strip(),
         "fecha_sugerida": _norm_fecha(a.get("fecha_sugerida"), period_year, period_month),
         "prioridad": prioridad,
         "pilar": pilar,
-        "racional": str(a.get("racional") or "").strip(),
+        "situacion": str(a.get("situacion") or "").strip(),
+        "por_que": por_que,
+        "busca": str(a.get("busca") or "").strip(),
+        "racional": por_que,
     }
 
 
@@ -493,7 +517,10 @@ def _fallback(analyses: dict, roadmap: dict | None, period_year: int, period_mon
                 "fecha_sugerida": fecha,
                 "prioridad": "media",
                 "pilar": "",
-                "racional": f"Recomendación del análisis de {agente}, adoptada por el Consejo.",
+                "situacion": "",
+                "por_que": f"Recomendación del análisis de {agente}.",
+                "busca": "",
+                "racional": f"Recomendación del análisis de {agente}.",
             })
 
     riesgos = []
@@ -530,6 +557,7 @@ def run_deliberacion(
     documents_note: str = "",
     avance_tareas: str | None = None,
     acuerdos_previos: str | None = None,
+    acuerdos_descartados: str | None = None,
 ) -> dict:
     """
     El paso que convierte cuatro opiniones en UNA conclusión del Consejo.
@@ -540,7 +568,8 @@ def run_deliberacion(
       cumplimiento real, no solo los documentos.
     `acuerdos_previos`: bloque de texto con los acuerdos ABIERTOS de sesiones anteriores. Si viene,
       el Consejo revisa su cumplimiento y decide si los mantiene, reprograma o cierra.
-    Ambos son opcionales: sin ellos, la deliberación funciona como antes (retrocompat).
+    `acuerdos_descartados`: los acuerdos que el dueño ya descartó, para no volver a sugerirlos igual.
+    Todos son opcionales: sin ellos, la deliberación funciona como antes (retrocompat).
     """
     if not settings.ANTHROPIC_API_KEY:
         return _fallback(analyses, roadmap, period_year, period_month)
@@ -576,6 +605,11 @@ def run_deliberacion(
         f"{acuerdos_previos.strip()}\n\n"
         if acuerdos_previos and acuerdos_previos.strip() else ""
     )
+    descartados_ctx = (
+        f"ACUERDOS QUE EL DUEÑO DESCARTÓ (no los vuelvas a sugerir igual; si el problema de fondo "
+        f"sigue, propón otro camino y explícalo en `por_que`):\n{acuerdos_descartados.strip()}\n\n"
+        if acuerdos_descartados and acuerdos_descartados.strip() else ""
+    )
     # El bloque de seguimiento se añade al system prompt solo si hay datos de ejecución.
     system_prompt = DELIBERACION_SYSTEM_PROMPT + (
         DELIBERACION_SEGUIMIENTO_SYSTEM if (avance_ctx or acuerdos_ctx) else ""
@@ -588,6 +622,7 @@ def run_deliberacion(
         f"{nota_docs}\n"
         f"{avance_ctx}"
         f"{acuerdos_ctx}"
+        f"{descartados_ctx}"
         "ANÁLISIS DE LOS CONSEJEROS (ya revisados tras la crítica del consejero independiente). "
         "Son tu materia prima, NO tu formato de salida:\n"
         f"{json.dumps(analyses, ensure_ascii=False, indent=2)}\n\n"
@@ -601,7 +636,8 @@ def run_deliberacion(
            "los acuerdos deben salir de esa revisión, no de un resumen general de la empresa. "
            if avance_ctx else "")
         + 
-        f"Entre {MIN_ACUERDOS} y {MAX_ACUERDOS} acuerdos."
+        f"Entre {MIN_ACUERDOS} y {MAX_ACUERDOS} acuerdos sugeridos, cada uno con su explicación "
+        "(`situacion`, `por_que`, `busca`)."
     )
 
     client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=300.0)

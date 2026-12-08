@@ -60,6 +60,9 @@ from app.services.ai.agents.base import (
 from app.services.ai.doc_blocks import build_doc_blocks, classify_docs, select_for_agent
 from app.services.documents.storage import download_from_storage
 from app.services.evidencia_revision import validacion_visible
+from app.services.governance.acuerdos import (
+    CERRADOS, DESCARTADO, NO_ADOPTADOS, SUGERIDO, acuerdo_dict, fecha_o_none, source_de_sugerencia,
+)
 from app.services.periodicidad import etiqueta_periodo, meses_por_periodo, periodo_de_mes
 from app.api.v1.board_sessions.documents import router as documents_router
 
@@ -196,6 +199,12 @@ def _format_acuerdos_previos(rows, today: date) -> str | None:
         )
     return "\n".join(lines)
 
+
+# Orden en que el acta nombra a los consejeros que participaron.
+_ORDEN_CONSEJEROS = ("CFO", "CSO", "CRO", "Auditor")
+
+# Cuántos acuerdos descartados (los más recientes) se le recuerdan al Consejo.
+_MAX_DESCARTADOS = 15
 
 # Lo que se guarda del veredicto del Auditor en task.validacion (además de fechas y origen).
 _CAMPOS_VEREDICTO = ("estado", "motivo", "documento", "otro_documento", "cubre", "falta", "alternativas")
@@ -367,8 +376,27 @@ async def get_session_acta_pdf(
 
     logo = await get_logo_bytes(user_id, db)
     snap = bs.acta_snapshot
+    # Los acuerdos NO se congelan con la foto: el dueño acepta o descarta las sugerencias después
+    # de la sesión, y el acta debe decir lo que decidió (o «Pendiente de decisión»).
+    conclusion = bs.conclusion or {}
+    consejeros = [a for a in _ORDEN_CONSEJEROS if a in (bs.agent_analyses or {})]
+    if bs.agent_critiques:  # el Independiente (Retador) aplicó su pre-mortem
+        consejeros.append("Retador")
+    sesion = {
+        "consejeros": consejeros,
+        "acuerdos": await _acuerdos_de_sesion(db, bs.id),
+        "revision_puntos": conclusion.get("revision_puntos") or [],
+        "conclusion": conclusion.get("conclusion") or "",
+        "avance_roadmap": conclusion.get("avance_roadmap") or "",
+        "riesgos": conclusion.get("riesgos") or [],
+        "documentos": (await db.execute(
+            select(Document.filename)
+            .where(Document.board_session_id == bs.id)
+            .order_by(Document.created_at)
+        )).scalars().all(),
+    }
     pdf = build_acta_pdf(
-        snap["cadena"], company_name, snap["periodo_label"], snap["fecha_iso"], logo
+        snap["cadena"], company_name, snap["periodo_label"], snap["fecha_iso"], logo, sesion=sesion
     )
     return Response(
         content=pdf, media_type="application/pdf",
@@ -547,27 +575,17 @@ async def _conclusion_out(db: AsyncSession, bs: BoardSession) -> dict | None:
     """
     if not bs.conclusion:
         return None
+    return {**bs.conclusion, "acuerdos": await _acuerdos_de_sesion(db, bs.id)}
+
+
+async def _acuerdos_de_sesion(db: AsyncSession, board_session_id) -> list[dict]:
+    """Los acuerdos de la sesión (sugeridos, aceptados y descartados), en el orden en que se crearon."""
     rows = (await db.execute(
         select(Compromiso)
-        .where(Compromiso.board_session_id == bs.id)
+        .where(Compromiso.board_session_id == board_session_id)
         .order_by(Compromiso.created_at)
     )).scalars().all()
-    acuerdos = [
-        {
-            "id": str(c.id),
-            "texto": c.descripcion,
-            "responsable_sugerido": c.responsable_nombre or "",
-            "responsable_nombre": c.responsable_nombre,
-            "responsable_email": c.responsable_email,
-            "fecha_compromiso": c.fecha_compromiso.isoformat() if c.fecha_compromiso else None,
-            "prioridad": c.prioridad,
-            "pilar": c.pilar or "",
-            "racional": c.racional or "",
-            "status": c.status,
-        }
-        for c in rows
-    ]
-    return {**bs.conclusion, "acuerdos": acuerdos}
+    return [acuerdo_dict(c) for c in rows]
 
 
 # ── POST /board-sessions/{id}/analyse ────────────────────────────────────────
@@ -762,18 +780,28 @@ async def run_analyses(
                     ],
                 })
 
-    # CONTINUIDAD: la sesión arrastra los acuerdos ABIERTOS de las sesiones anteriores del usuario.
+    # CONTINUIDAD: la sesión arrastra los acuerdos ADOPTADOS y abiertos del usuario (también los
+    # que el dueño ya aceptó en esta misma sesión, si se vuelve a analizar: así no se re-sugieren).
     # Aquí NO se tocan (la gestión real vive en el módulo pm): solo se le dan al Consejo como
     # contexto para que revise su cumplimiento y decida si los mantiene, reprograma o cierra.
+    # Las sugerencias que nadie ha decidido no son acuerdos: no entran.
     prev_rows = (await db.execute(
         select(Compromiso).where(
             Compromiso.user_id == user_id,
             Compromiso.board_session_id.isnot(None),
-            Compromiso.board_session_id != bs.id,
-            Compromiso.status.notin_(["completado", "cerrado"]),
+            Compromiso.status.notin_([*CERRADOS, *NO_ADOPTADOS]),
         ).order_by(Compromiso.created_at)
     )).scalars().all()
     acuerdos_previos = _format_acuerdos_previos(prev_rows, date.today())
+    # Lo que el dueño descartó (los más recientes): el Consejo no debe volver a sugerirlo igual.
+    descartados_rows = (await db.execute(
+        select(Compromiso).where(
+            Compromiso.user_id == user_id,
+            Compromiso.board_session_id.isnot(None),
+            Compromiso.status == DESCARTADO,
+        ).order_by(Compromiso.created_at.desc()).limit(_MAX_DESCARTADOS)
+    )).scalars().all()
+    acuerdos_descartados = "\n".join(f"  - {c.descripcion}" for c in reversed(descartados_rows)) or None
 
     # Snapshot de campos necesarios y liberar la conexión a DB ANTES de los LLM calls.
     # Las 12 llamadas a Claude (4 agentes × 3 fases) pueden tomar minutos; mantener la
@@ -907,6 +935,7 @@ async def run_analyses(
                 documents_note=_NOTA_SIN_DOCUMENTOS if not ready_docs else "",
                 avance_tareas=avance_tareas,
                 acuerdos_previos=acuerdos_previos,
+                acuerdos_descartados=acuerdos_descartados,
             )
         )
     except Exception:
@@ -927,31 +956,29 @@ async def run_analyses(
         if conclusion is not None:
             refreshed.conclusion = conclusion
             flag_modified(refreshed, "conclusion")
-            # Los acuerdos se materializan como compromisos reales (con responsable, fecha,
-            # prioridad y su link de seguimiento). Re-analizar la sesión los reemplaza: los
-            # acuerdos son el resultado de ESTA deliberación, no un histórico que se acumula.
+            # Los acuerdos se guardan como SUGERENCIAS (status «sugerido», con su explicación):
+            # el dueño decide cuáles adopta. Re-analizar la sesión reemplaza solo las sugerencias
+            # que nadie ha decidido; lo que el dueño ya aceptó o descartó se respeta.
             await new_db.execute(
-                delete(Compromiso).where(Compromiso.board_session_id == bs_id)
+                delete(Compromiso).where(
+                    Compromiso.board_session_id == bs_id, Compromiso.status == SUGERIDO,
+                )
             )
             for a in (conclusion.get("acuerdos") or []):
-                try:
-                    fecha = date.fromisoformat(a["fecha_sugerida"])
-                except (KeyError, TypeError, ValueError):
-                    fecha = None
                 new_db.add(Compromiso(
                     user_id=user_id,
                     descripcion=a["texto"],
                     responsable_nombre=a.get("responsable_sugerido") or None,
                     responsable_email=None,   # lo pone el dueño: la IA no conoce a su gente
-                    fecha_compromiso=fecha,
-                    status="abierto",
+                    fecha_compromiso=fecha_o_none(a.get("fecha_sugerida")),
+                    status=SUGERIDO,
                     token=secrets.token_urlsafe(16),
                     avances=[],
                     board_session_id=bs_id,
                     prioridad=a.get("prioridad") or "media",
                     pilar=a.get("pilar") or None,
-                    racional=a.get("racional") or None,
-                    source={"board_session_id": str(bs_id)},
+                    racional=a.get("por_que") or a.get("racional") or None,
+                    source=source_de_sugerencia(bs_id, a),
                 ))
 
         # Persistir la validación en cada tarea afectada. Idempotente: re-sesionar sobrescribe.

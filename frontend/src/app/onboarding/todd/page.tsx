@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { ArrowRight, ArrowLeft, Loader2, Pencil, X, Check, Clock } from "lucide-react"
+import { ArrowRight, ArrowLeft, Loader2, Pencil, X, Check, Clock, FileCheck } from "lucide-react"
 import {
   ToddMessage, ToddTurn, ToddEnVivo, QAPair, TODD_AREAS,
   getToddSession, sendToddAnswerEnVivo, editToddAnswer, closeTodd, buildQAPairs,
 } from "@/lib/todd"
 import GoberniaLogo from "@/components/ui/GoberniaLogo"
+import SubirPlaneacion from "@/components/onboarding/SubirPlaneacion"
 
 const AREA_LABEL: Record<string, string> = {
   estrategia: "Estrategia", comercial: "Comercial", operativo: "Operativo",
@@ -30,6 +31,8 @@ export default function ToddFormPage() {
   const [editing, setEditing] = useState(false)
   const [editPair, setEditPair] = useState<QAPair | null>(null)
   const [editText, setEditText] = useState("")
+  // La planeación estratégica que ya subió (nombre del archivo), si la subió.
+  const [planArchivo, setPlanArchivo] = useState<string | null>(null)
   const started = useRef(false)
 
   useEffect(() => {
@@ -39,10 +42,11 @@ export default function ToddFormPage() {
       .then(async sess => {
         if (sess && sess.messages.length > 0) {
           setMessages(sess.messages); setAreas(sess.areas_cubiertas)
+          setPlanArchivo(sess.planeacion_archivo ?? null)
           const last = sess.messages[sess.messages.length - 1]
           setTurn({ message: last.text, options: last.options,
             input: last.options ? "single_choice" : "text", done: sess.done,
-            areas_cubiertas: sess.areas_cubiertas })
+            areas_cubiertas: sess.areas_cubiertas, subir_planeacion: last.subir_planeacion })
         } else {
           setBusy(true); setVivo({ message: "" })
           try {
@@ -60,7 +64,7 @@ export default function ToddFormPage() {
     setMessages(prev => {
       const next = [...prev]
       if (userMsg) next.push({ role: "user", text: userMsg, options: null })
-      next.push({ role: "todd", text: t.message, options: t.options })
+      next.push({ role: "todd", text: t.message, options: t.options, subir_planeacion: t.subir_planeacion })
       return next
     })
   }
@@ -75,6 +79,12 @@ export default function ToddFormPage() {
     } catch {
       setText(value) // deja el paso actual, sin perder lo que escribió
     } finally { setVivo(null); setBusy(false) }
+  }
+
+  // La planeación ya se leyó: Todd sigue la entrevista con ella.
+  const alSubirPlan = (archivo: string) => {
+    setPlanArchivo(archivo)
+    void answer(`Ya subí mi planeación estratégica («${archivo}»).`)
   }
 
   const finish = async () => {
@@ -96,7 +106,7 @@ export default function ToddFormPage() {
         const last = sess.messages[sess.messages.length - 1]
         setTurn({ message: last.text, options: last.options,
           input: last.options ? "single_choice" : "text", done: sess.done,
-          areas_cubiertas: sess.areas_cubiertas })
+          areas_cubiertas: sess.areas_cubiertas, subir_planeacion: last.subir_planeacion })
       } else {
         setTurn(t); setAreas(t.areas_cubiertas)
       }
@@ -113,6 +123,11 @@ export default function ToddFormPage() {
     : turn
   // Todd aún escribe la pregunta: todavía no se sabe si pide opciones o texto.
   const escribiendo = !!vivo && !vivo.input
+  // El botón de la planeación: grande en el turno en que Todd la pide; después, un enlace discreto
+  // por si el dueño siguió sin subirla y luego la encuentra.
+  const puedeSubirPlan = !vivo && !!turn && !turn.done && !planArchivo
+  const pidePlanAhora = puedeSubirPlan && !!turn?.subir_planeacion
+  const yaPidioPlan = puedeSubirPlan && !pidePlanAhora && messages.some(m => m.role === "todd" && m.subir_planeacion)
 
   return (
     <div className="min-h-dvh bg-white text-black flex flex-col">
@@ -222,6 +237,8 @@ export default function ToddFormPage() {
                   </div>
                 </div>
 
+                {pidePlanAhora && <SubirPlaneacion deshabilitado={busy} onSubida={alSubirPlan} />}
+
                 {vista && !vista.done && !escribiendo && (
                   vista.options && vista.options.length > 0 ? (
                     busy && !vivo ? (
@@ -261,6 +278,14 @@ export default function ToddFormPage() {
                     className="w-full inline-flex items-center justify-center gap-2 bg-[var(--gob-navy)] text-[var(--gob-bone)] text-sm font-medium py-3 rounded-xl disabled:opacity-50">
                     {closing ? <><Loader2 className="h-4 w-4 animate-spin" /> Preparando tu diagnóstico…</> : "Finalizar y ver mi diagnóstico"}
                   </button>
+                )}
+
+                {yaPidioPlan && <SubirPlaneacion compacto deshabilitado={busy} onSubida={alSubirPlan} />}
+                {planArchivo && (
+                  <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                    <FileCheck className="h-3.5 w-3.5 shrink-0 text-[var(--gob-navy)]" />
+                    Todd ya tiene tu planeación estratégica: {planArchivo}
+                  </p>
                 )}
 
                 {pairs.length > 0 && (

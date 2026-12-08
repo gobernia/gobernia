@@ -60,7 +60,24 @@ def _board_session(acta_snapshot=None):
     bs.period_month = 3
     bs.completed_at = None
     bs.acta_snapshot = acta_snapshot
+    bs.agent_analyses = {"CFO": {}, "Auditor": {}}
+    bs.agent_critiques = None
+    bs.conclusion = None
     return bs
+
+
+def _acuerdos_res(rows=None):
+    """Los acuerdos de la sesión: se leen al momento, después del branding (no se congelan)."""
+    res = MagicMock()
+    res.scalars.return_value.all.return_value = rows or []
+    return res
+
+
+def _docs_res(nombres=None):
+    """Los nombres de los documentos subidos para la sesión (van en «Datos de la sesión»)."""
+    res = MagicMock()
+    res.scalars.return_value.all.return_value = nombres or []
+    return res
 
 
 def _db_freeze(bs, plan, task_rows=None, evidence_rows=None, compromiso_rows=None,
@@ -73,6 +90,8 @@ def _db_freeze(bs, plan, task_rows=None, evidence_rows=None, compromiso_rows=Non
     #5 compromisos (.scalars().all())
     #6 OnboardingSession (scalar_one_or_none → onb con company)
     #7 CompanyLogo (scalar_one_or_none → logo)
+    #8 acuerdos de la sesión (.scalars().all())
+    #9 documentos de la sesión (.scalars().all())
     """
     bs_res = MagicMock()
     bs_res.scalar_one_or_none.return_value = bs
@@ -92,15 +111,17 @@ def _db_freeze(bs, plan, task_rows=None, evidence_rows=None, compromiso_rows=Non
     logo_res.scalar_one_or_none.return_value = logo_row
     db = AsyncMock()
     db.execute = AsyncMock(
-        side_effect=[bs_res, plan_res, tasks_res, ev_res, comp_res, onb_res, logo_res]
+        side_effect=[bs_res, plan_res, tasks_res, ev_res, comp_res, onb_res, logo_res, _acuerdos_res(),
+                     _docs_res()]
     )
     db.commit = AsyncMock()
     return db
 
 
-def _db_reuse(bs, company_name=None, logo_row=None):
-    """Secuencia del 2º descargue (acta_snapshot YA existe): solo branding.
-    #1 _get_board_session_or_404  #2 OnboardingSession  #3 CompanyLogo."""
+def _db_reuse(bs, company_name=None, logo_row=None, acuerdos=None):
+    """Secuencia del 2º descargue (acta_snapshot YA existe): branding y acuerdos.
+    #1 _get_board_session_or_404  #2 OnboardingSession  #3 CompanyLogo  #4 acuerdos de la sesión
+    #5 documentos de la sesión."""
     bs_res = MagicMock()
     bs_res.scalar_one_or_none.return_value = bs
     onb = MagicMock()
@@ -110,7 +131,7 @@ def _db_reuse(bs, company_name=None, logo_row=None):
     logo_res = MagicMock()
     logo_res.scalar_one_or_none.return_value = logo_row
     db = AsyncMock()
-    db.execute = AsyncMock(side_effect=[bs_res, onb_res, logo_res])
+    db.execute = AsyncMock(side_effect=[bs_res, onb_res, logo_res, _acuerdos_res(acuerdos), _docs_res()])
     db.commit = AsyncMock()
     return db
 
@@ -162,9 +183,9 @@ async def test_segundo_descargue_reutiliza_snapshot_sin_recomputar():
     assert r.headers["content-type"] == "application/pdf"
     assert r.content[:4] == b"%PDF"
 
-    # NO recomputó: solo las 3 queries de branding (sin plan ni build_orden_cadena),
+    # NO recomputó: solo branding, los acuerdos vivos y los documentos (sin plan ni build_orden_cadena),
     # y el snapshot quedó intacto (mismo generated_at).
-    assert db.execute.call_count == 3
+    assert db.execute.call_count == 5
     assert db.commit.await_count == 0
     assert bs.acta_snapshot["generated_at"] == "2026-03-31T12:00:00+00:00"
 

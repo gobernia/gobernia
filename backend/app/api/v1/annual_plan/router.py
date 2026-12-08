@@ -65,6 +65,7 @@ from app.schemas.orden_cadena import (
     AcuerdoPunto,
 )
 from app.services.governance.pilar_link import _norm
+from app.services.governance.acuerdos import NO_ADOPTADOS
 from app.services.evidencia_revision import validacion_visible
 from app.services.periodicidad import (
     PERIODICIDAD_DEFAULT, etiqueta_periodo, meses_por_periodo, norm_periodicidad,
@@ -867,8 +868,9 @@ async def build_orden_cadena(plan, user_id: str, db: AsyncSession) -> OrdenCaden
     # normalizado de su pilar. Un acuerdo se liga a un punto cuando
     # `_norm(compromiso.pilar) == _norm(nombre del punto)`. Los transversales
     # (pilar vacío) o los que no matcheen ninguna prioridad simplemente no aparecen.
+    # Solo los adoptados: las sugerencias del Consejo sin decidir y las descartadas no cuentan.
     cres = await db.execute(
-        select(Compromiso).where(Compromiso.user_id == user_id)
+        select(Compromiso).where(Compromiso.user_id == user_id, Compromiso.status.notin_(NO_ADOPTADOS))
     )
     acuerdos_por_pilar: dict[str, list[AcuerdoPunto]] = {}
     _cerrados = {"completado", "cerrado"}

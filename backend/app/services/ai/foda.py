@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.services.ai.agents.base import _create_with_retry
 from app.services.ai.modelos import pedir_herramienta
 from app.services.ai.citas import sin_citas
+from app.services.ai.planeacion import bloque_planeacion
 
 FODA_TOOL = {
     "name": "matriz_foda",
@@ -100,6 +101,10 @@ def generate_foda(memory_buffer: dict, diagnostico_content: dict,
         "DIAGNÓSTICO (web):\n" + ("\n".join(secciones) or "(n/d)")[:2500] + "\n\n"
         "METAS PRIORITARIAS (en orden):\n" + json.dumps([str(m) for m in (metas_orden or [])], ensure_ascii=False)
     )
+    user += bloque_planeacion(
+        memory_buffer,
+        "\nPLANEACIÓN ESTRATÉGICA QUE LA EMPRESA YA TIENE (resumen del documento del dueño; tómala en "
+        "cuenta: sus objetivos y prioridades son parte de su realidad interna):", max_chars=2500)
     persp = perspectivas or {}
     if any(persp.get(k) for k in ("contradicciones", "puntos_ciegos", "coincidencias")):
         user += ("\n\nPERSPECTIVAS DE OTRAS VOCES:\n" + json.dumps(

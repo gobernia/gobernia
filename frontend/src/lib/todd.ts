@@ -10,12 +10,15 @@ export interface ToddTurn {
   done: boolean
   areas_cubiertas: string[]
   expects_detail?: boolean
+  /** Todd acaba de pedir que suba su planeación estratégica: aparece el botón. */
+  subir_planeacion?: boolean
 }
 
 export interface ToddMessage {
   role: "todd" | "user"
   text: string
   options: string[] | null
+  subir_planeacion?: boolean
 }
 
 export interface ToddSession {
@@ -23,6 +26,8 @@ export interface ToddSession {
   messages: ToddMessage[]
   done: boolean
   areas_cubiertas: string[]
+  /** Nombre del archivo de la planeación estratégica que ya subió (si la subió). */
+  planeacion_archivo?: string | null
 }
 
 export async function getToddSession(): Promise<ToddSession | null> {
@@ -39,6 +44,15 @@ export async function sendToddAnswer(answer: string | null): Promise<ToddTurn> {
 export async function editToddAnswer(answerIndex: number, nuevaRespuesta: string): Promise<ToddTurn> {
   const r = await api.post<ToddTurn>("/onboarding/todd/edit",
     { answer_index: answerIndex, nueva_respuesta: nuevaRespuesta })
+  return r.data
+}
+
+/** Sube la planeación estratégica en la entrevista: la IA la lee (puede tardar hasta un minuto). */
+export async function subirPlaneacion(file: File): Promise<{ archivo: string; resumen: string; objetivos: number }> {
+  const form = new FormData()
+  form.append("file", file)
+  const r = await api.post<{ archivo: string; resumen: string; objetivos: number }>(
+    "/onboarding/todd/planeacion", form, { headers: { "Content-Type": "multipart/form-data" }, timeout: 240_000 })
   return r.data
 }
 
@@ -147,7 +161,7 @@ async function turnoEnVivo(ruta: string, answer: string | null, alAvanzar: (p: T
 function turnoDeSesion(s: ToddSession): ToddTurn {
   const ultimo = s.messages[s.messages.length - 1]
   return { message: ultimo.text, options: ultimo.options, input: ultimo.options ? "single_choice" : "text",
-    done: s.done, areas_cubiertas: s.areas_cubiertas }
+    done: s.done, areas_cubiertas: s.areas_cubiertas, subir_planeacion: ultimo.subir_planeacion }
 }
 
 /** Manda la respuesta por la vía en vivo; si no se puede, por la normal, sin duplicar la

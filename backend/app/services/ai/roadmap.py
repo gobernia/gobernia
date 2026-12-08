@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.services.ai.agents.base import _create_with_retry
 from app.services.ai.modelos import pedir_herramienta
 from app.services.ai.prompt_loader import load_prompt
+from app.services.ai.planeacion import bloque_planeacion
 
 _log = logging.getLogger(__name__)
 
@@ -258,7 +259,15 @@ def _contexto(memory_buffer: dict, diagnostico_content: dict,
         f"RIESGOS: {json.dumps(dcont.get('riesgos') or [], ensure_ascii=False)[:1200]}\n"
         f"FODA: {json.dumps(dcont.get('foda') or {}, ensure_ascii=False)[:2000]}\n"
         f"FACTORES EXTERNOS: {json.dumps(dcont.get('factores_externos') or {}, ensure_ascii=False)[:1500]}\n"
-        f"METAS PRIORIZADAS: {json.dumps(dcont.get('metas_orden') or [], ensure_ascii=False)[:800]}\n\n"
+        f"METAS PRIORIZADAS: {json.dumps(dcont.get('metas_orden') or [], ensure_ascii=False)[:800]}\n"
+        + bloque_planeacion(
+            memory_buffer,
+            "PLANEACIÓN ESTRATÉGICA QUE LA EMPRESA YA TIENE (resumen del documento del dueño). El roadmap "
+            "PARTE de ella, no de cero: conserva los objetivos y metas que siguen vigentes (con sus cifras), "
+            "y cuando un pilar los ajuste, los reemplace o agregue algo que el plan no contemplaba, dilo en "
+            "su 'razon':",
+        )
+        + "\n"
     )
     system = _SYSTEM + (_SYSTEM_CONSEJO if consejo else "")
     return system, user

@@ -29,7 +29,7 @@ async def test_turn_inicia_sesion_y_responde(monkeypatch):
 
     monkeypatch.setattr(
         "app.api.v1.todd.router.run_todd_turn",
-        lambda messages, state=None: {"message": "Hola, soy Todd. ¿Cómo se llama tu empresa?",
+        lambda messages, state=None, **k: {"message": "Hola, soy Todd. ¿Cómo se llama tu empresa?",
                                       "options": None, "input": "text",
                                       "state": {"areas_cubiertas": []}, "done": False},
     )
@@ -69,7 +69,7 @@ async def test_close_escribe_memory_buffer_y_dispara_diagnostico(monkeypatch):
     sess.status = "active"
     sess.state = {"company": {"name": "Keting Media"}, "areas_cubiertas": [],
                   "hallazgos": {"financiero": [{"tipo": "debilidad", "texto": "Márgenes"}]}}
-    onb = MagicMock(); onb.user_id = MOCK_USER_ID
+    onb = MagicMock(); onb.user_id = MOCK_USER_ID; onb.memory_buffer = {}
     # 1ª query: ToddSession; 2ª: OnboardingSession; 3ª: diagnóstico previo (none)
     r1 = MagicMock(); r1.scalar_one_or_none.return_value = sess
     r2 = MagicMock(); r2.scalars.return_value.first.return_value = onb
@@ -115,7 +115,7 @@ async def test_edit_rehacer_trunca_posteriores(monkeypatch):
 
     monkeypatch.setattr(
         "app.api.v1.todd.router.run_todd_edit",
-        lambda messages, edited_question, new_answer, state=None: {
+        lambda messages, edited_question, new_answer, state=None, **k: {
             "message": "Con ese cambio, repasemos: ¿industria?", "options": None,
             "input": "text", "state": {"areas_cubiertas": ["estrategia"]},
             "done": False, "reanudar_desde": "rehacer"},
@@ -151,7 +151,7 @@ async def test_edit_continuar_conserva_posteriores(monkeypatch):
 
     monkeypatch.setattr(
         "app.api.v1.todd.router.run_todd_edit",
-        lambda messages, edited_question, new_answer, state=None: {
+        lambda messages, edited_question, new_answer, state=None, **k: {
             "message": "Perfecto. ¿Tienen misión y visión?", "options": ["Sí", "No"],
             "input": "single_choice", "state": {"areas_cubiertas": ["estrategia", "comercial"]},
             "done": False, "reanudar_desde": "continuar"},

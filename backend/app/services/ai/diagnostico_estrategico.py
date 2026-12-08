@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.services.ai.agents.base import _stream_with_retry, _create_with_retry, _extract_json_object
 from app.services.ai.modelos import ajustes_ai, con_espacio_para_pensar, opciones_del_modelo, pedir_herramienta
 from app.services.ai.citas import sin_citas
+from app.services.ai.planeacion import bloque_planeacion
 
 SECTION_KEYS = (
     "resumen_ejecutivo",
@@ -189,6 +190,14 @@ def build_prompt(memory_buffer: dict) -> str:
             "el diagnóstico y las recomendaciones hacia esto:\n  " + exito + "\n"
         )
 
+    bloque_plan = bloque_planeacion(
+        memory_buffer,
+        "PLANEACIÓN ESTRATÉGICA QUE LA EMPRESA YA TIENE (documento del dueño, resumido). Úsala para "
+        "enriquecer la radiografía: contrasta lo planeado con lo que revelan la entrevista y la web "
+        "(qué objetivos se sostienen, cuáles no tienen sustento, indicador o avance visible, y qué falta). "
+        "Reconoce lo que ya tiene, pero NO lo des por cumplido:",
+    )
+
     return (
         f"Empresa: {c.get('name', 'N/D')}\n"
         f"Industria: {c.get('industry', 'N/D')}\n"
@@ -196,6 +205,7 @@ def build_prompt(memory_buffer: dict) -> str:
         f"Sitio web: {c.get('website', 'N/D')}\n"
         f"Competidores que el usuario CREE tener: {', '.join(competidores) if competidores else 'ninguno indicado'}\n"
         f"{bloque_exito}"
+        f"{bloque_plan}"
         f"{bloque_interno}"
         f"{bloque_kpis}\n"
         "Investiga y entrega el diagnóstico en el JSON indicado."

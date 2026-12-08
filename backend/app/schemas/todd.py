@@ -12,12 +12,15 @@ class ToddTurnOut(BaseModel):
     done: bool = False
     areas_cubiertas: list[str] = []
     expects_detail: bool = False
+    # Todd acaba de pedir que suba su planeación estratégica: aparece el botón.
+    subir_planeacion: bool = False
 
 
 class ToddMessage(BaseModel):
     role: str
     text: str
     options: list[str] | None = None
+    subir_planeacion: bool = False
 
 
 class ToddSessionOut(BaseModel):
@@ -25,6 +28,7 @@ class ToddSessionOut(BaseModel):
     messages: list[ToddMessage]
     done: bool
     areas_cubiertas: list[str] = []
+    planeacion_archivo: str | None = None
 
 
 class ToddEditIn(BaseModel):

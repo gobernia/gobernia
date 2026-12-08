@@ -14,6 +14,7 @@ from app.models.action_plan import ActionTask
 from app.models.annual_plan import AnnualPlan, MonthlyPlan, Objective
 from app.models.board_session import BoardSession
 from app.models.compromiso import Compromiso
+from app.services.governance.acuerdos import decision, sugerencia
 from app.models.document import Document
 from app.models.evidence import Evidence
 from app.models.onboarding_session import OnboardingSession
@@ -209,6 +210,13 @@ async def documentos_del_usuario(
 
 # ── Expediente: para que Todd sepa de dónde salió un dato ─────────────────────────────────
 
+_ETIQUETA_ACUERDO = {
+    "aceptado": "Acuerdo del Consejo",
+    "pendiente": "Acuerdo sugerido por el Consejo (pendiente de que el dueño decida)",
+    "descartado": "Acuerdo sugerido por el Consejo que el dueño descartó",
+}
+
+
 def _fuentes_de(donde: str, fecha, valor) -> list[dict]:
     from app.services.ai.expediente import hojas
     return [{"donde": donde, "fecha": fecha, "ruta": ruta, "texto": texto} for ruta, texto in hojas(valor)]
@@ -242,7 +250,10 @@ async def cargar_expediente(user_id: str, db: AsyncSession) -> list[dict]:
         sesion = f"Sesión del Consejo {b.period_month:02d}/{b.period_year}"
         fuentes += _fuentes_de(f"{sesion} — análisis de los consejeros", b.created_at, b.agent_analyses)
         fuentes += _fuentes_de(f"{sesion} — críticas entre consejeros", b.created_at, b.agent_critiques)
-        fuentes += _fuentes_de(f"{sesion} — conclusión del Consejo", b.created_at, b.conclusion)
+        # Sin sus acuerdos: son sugerencias hasta que el dueño decide, y abajo entran como acuerdos
+        # con su estado real (adoptado, pendiente o descartado).
+        conclusion = {k: v for k, v in (b.conclusion or {}).items() if k != "acuerdos"}
+        fuentes += _fuentes_de(f"{sesion} — conclusión del Consejo", b.created_at, conclusion)
         fuentes += _fuentes_de(f"{sesion} — acta", b.created_at, b.acta_snapshot)
 
     planes = (await db.execute(
@@ -277,8 +288,10 @@ async def cargar_expediente(user_id: str, db: AsyncSession) -> list[dict]:
                 "documento requerido": t.required_doc, "explicación": t.explicacion})
 
     for c in (await db.execute(select(Compromiso).where(Compromiso.user_id == user_id))).scalars().all():
-        fuentes += _fuentes_de("Acuerdo del Consejo", c.created_at, {
-            "descripción": c.descripcion, "racional": c.racional, "avances": c.avances})
+        sug = sugerencia(c)
+        fuentes += _fuentes_de(_ETIQUETA_ACUERDO[decision(c)], c.created_at, {
+            "descripción": c.descripcion, "qué se identificó": sug["situacion"],
+            "por qué se sugirió": sug["por_que"], "qué busca mejorar": sug["busca"], "avances": c.avances})
 
     for d in (await db.execute(select(Document).where(Document.user_id == user_id))).scalars().all():
         fuentes += _fuentes_de(f"Lectura de la IA del documento «{d.filename}»", d.created_at, d.agent_insights)

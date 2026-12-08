@@ -151,6 +151,7 @@ async def test_si_la_respuesta_se_corta_se_conserva_el_expediente_completo(monke
                        messages=[{"role": "todd", "text": "¿Nombre?", "options": None}], state=dict(previo))
     monkeypatch.setattr("app.api.v1.todd.router.AsyncSessionLocal", fabrica)
     monkeypatch.setattr("app.api.v1.todd.router._current", AsyncMock(return_value=sess))
+    monkeypatch.setattr("app.api.v1.todd.router._planeacion", AsyncMock(return_value=None))
 
     eventos = _eventos(await _llamar_stream("/onboarding/todd/turn/stream", {"answer": "Keting"}))
     assert eventos[-1][0] == "fin" and eventos[-1][1]["done"] is False
@@ -212,8 +213,9 @@ async def test_turno_en_vivo_manda_la_pregunta_y_guarda_lo_mismo_que_siempre(mon
                        messages=[{"role": "todd", "text": "¿Nombre?", "options": None}], state={"company": {}})
     monkeypatch.setattr("app.api.v1.todd.router.AsyncSessionLocal", fabrica)
     monkeypatch.setattr("app.api.v1.todd.router._current", AsyncMock(return_value=sess))
+    monkeypatch.setattr("app.api.v1.todd.router._planeacion", AsyncMock(return_value=None))
 
-    def turno(messages, state, avisar):
+    def turno(messages, state, avisar, planeacion=None):
         assert messages[-1] == {"role": "user", "text": "Keting", "options": None} and state == {"company": {}}
         avisar({"message": "¿Cuán"})
         avisar({"message": "¿Cuántos son?", "options": None, "input": "text"})
@@ -224,7 +226,7 @@ async def test_turno_en_vivo_manda_la_pregunta_y_guarda_lo_mismo_que_siempre(mon
     eventos = _eventos(await _llamar_stream("/onboarding/todd/turn/stream", {"answer": "Keting"}))
     assert [e for e, _ in eventos] == ["pregunta", "pregunta", "fin"]
     assert eventos[-1][1] == {"message": "¿Cuántos son?", "options": None, "input": "text", "done": False,
-                              "areas_cubiertas": ["rh"], "expects_detail": False}
+                              "areas_cubiertas": ["rh"], "expects_detail": False, "subir_planeacion": False}
     # Se guardó igual que en /turn: la respuesta, la pregunta nueva y el expediente completo.
     assert [m["text"] for m in sess.messages] == ["¿Nombre?", "Keting", "¿Cuántos son?"]
     assert sess.state == {"company": {"name": "Keting"}, "areas_cubiertas": ["rh"]}

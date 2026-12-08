@@ -72,7 +72,20 @@ export function toAlert(a: Alert | string | null | undefined): Alert {
 // ── La conclusión del Consejo ─────────────────────────────
 export type Prioridad = "alta" | "media" | "baja"
 
-/** Un acuerdo es un Compromiso real, ya persistido: se puede editar con PATCH /pm/compromisos/{id}. */
+/** «pendiente» = sugerencia del Consejo sin decidir; «aceptado» = acuerdo adoptado; «descartado». */
+export type DecisionAcuerdo = "pendiente" | "aceptado" | "descartado"
+
+/** La explicación del Consejo: qué se identificó, por qué lo sugiere y qué busca mejorar. */
+export interface SugerenciaExplicada {
+  situacion: string
+  por_que: string
+  busca: string
+}
+
+/**
+ * Un acuerdo es un Compromiso real, ya persistido. El Consejo lo SUGIERE y el dueño lo acepta o lo
+ * descarta (POST /pm/compromisos/{id}/decision); ya adoptado se edita con PATCH /pm/compromisos/{id}.
+ */
 export interface Acuerdo {
   id: string
   texto: string
@@ -86,6 +99,14 @@ export interface Acuerdo {
   pilar: string
   racional: string
   status: string
+  /** Sesiones anteriores a los acuerdos sugeridos no lo traen: sus acuerdos ya eran adoptados. */
+  decision?: DecisionAcuerdo
+  sugerencia?: SugerenciaExplicada
+  fecha_sugerida?: string | null
+}
+
+export function decisionDe(a: Acuerdo): DecisionAcuerdo {
+  return a.decision ?? "aceptado"
 }
 
 export interface Riesgo {
@@ -152,7 +173,9 @@ export function colorDePilar(pilar: string, pilaresDelRoadmap: string[]): string
 /** Fecha corta y legible; si viene basura, no rompe la fila. */
 export function formatFecha(iso: string | null | undefined): string {
   if (!iso) return ""
-  const d = new Date(iso)
+  // «2026-12-15» es un día, no un instante: leído como UTC, en México saldría el 14.
+  const dia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  const d = dia ? new Date(Number(dia[1]), Number(dia[2]) - 1, Number(dia[3])) : new Date(iso)
   if (Number.isNaN(d.getTime())) return ""
   return d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })
 }

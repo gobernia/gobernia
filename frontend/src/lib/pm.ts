@@ -1,5 +1,6 @@
 import axios from "axios"
 import api from "@/lib/api"
+import type { Acuerdo, DecisionAcuerdo, Prioridad } from "@/components/consejo/shared"
 
 // Cliente sin interceptor de auth para los endpoints públicos por token.
 const publicApi = axios.create({ baseURL: api.defaults.baseURL })
@@ -46,6 +47,23 @@ export async function patchCompromiso(
   },
 ): Promise<Compromiso> {
   const r = await api.patch<Compromiso>(`/pm/compromisos/${id}`, body)
+  return r.data
+}
+
+/** El dueño acepta (con ajustes opcionales) o descarta un acuerdo sugerido por el Consejo;
+ *  «pendiente» regresa a las sugerencias uno descartado. */
+export async function decidirAcuerdo(
+  id: string,
+  body: {
+    decision: DecisionAcuerdo
+    descripcion?: string
+    responsable_nombre?: string
+    responsable_email?: string
+    fecha_compromiso?: string
+    prioridad?: Prioridad
+  },
+): Promise<Acuerdo> {
+  const r = await api.post<Acuerdo>(`/pm/compromisos/${id}/decision`, body)
   return r.data
 }
 

@@ -17,7 +17,7 @@ from app.api.v1.onboarding.etapa7 import _validate_file
 from app.core.dependencies import get_current_user_id, get_db
 from app.models.document import Document
 from app.models.onboarding_session import OnboardingSession
-from app.schemas.etapa7 import DOCUMENT_TYPE_LABELS, DocumentUploadResponse
+from app.schemas.etapa7 import DOCUMENT_TYPE_LABELS, TIPOS_CON_SUBIDA_PROPIA, DocumentUploadResponse
 from app.services.documents.storage import delete_from_storage, generate_storage_key, upload_to_storage
 
 router = APIRouter()
@@ -62,7 +62,8 @@ async def list_documents(
             }
             for d in res.scalars().all()
         ],
-        "types": [{"value": k, "label": v} for k, v in DOCUMENT_TYPE_LABELS.items()],
+        "types": [{"value": k, "label": v} for k, v in DOCUMENT_TYPE_LABELS.items()
+                  if k not in TIPOS_CON_SUBIDA_PROPIA],
     }
 
 
@@ -74,7 +75,7 @@ async def upload_document(
     db: AsyncSession = Depends(get_db),
 ):
     """Sube un documento al repositorio del usuario y despacha su procesamiento."""
-    if document_type not in DOCUMENT_TYPE_LABELS:
+    if document_type not in DOCUMENT_TYPE_LABELS or document_type in TIPOS_CON_SUBIDA_PROPIA:
         raise HTTPException(status_code=400, detail="Tipo de documento inválido.")
 
     session = await _latest_onboarding_or_400(user_id, db)

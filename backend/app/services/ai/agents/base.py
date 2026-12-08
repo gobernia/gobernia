@@ -14,6 +14,7 @@ from app.schemas.board_session import normalize_analysis
 from app.schemas.enums import RevenueRange
 from app.services.ai.doc_blocks import build_doc_blocks
 from app.services.ai.knowledge_base import build_knowledge_for_agent
+from app.services.ai.planeacion import bloque_planeacion
 from app.services.ai.modelos import (
     ajustes_ai, con_espacio_para_pensar, opciones_del_modelo, pedir_herramienta, pedir_texto, texto,
 )
@@ -148,6 +149,12 @@ def _build_company_context(memory_buffer: dict) -> str:
         parts.append(
             f"GOVERNANCE SCORE: {governance['score']}/100 ({governance.get('level', '')})"
         )
+    plan = bloque_planeacion(
+        memory_buffer,
+        "PLANEACIÓN ESTRATÉGICA DE LA EMPRESA (documento del dueño, resumido): recomienda considerando "
+        "sus objetivos y metas; si algo los contradice o los pone en riesgo, dilo.", max_chars=2000)
+    if plan:
+        parts.append(plan.strip())
     return "\n".join(parts)
 
 
@@ -286,9 +293,9 @@ AGENT_SYSTEM_PROMPTS = {
 # `other` ("Otro documento") es material de apoyo general: lo leen TODOS — si no,
 # el dueño lo sube, se le cobra el storage y ningún agente lo abre jamás.
 AGENT_DOC_TYPES = {
-    "CFO":     {"financial", "business_plan", "other"},
+    "CFO":     {"financial", "business_plan", "planeacion_estrategica", "other"},
     "Auditor": {"audit_plan", "financial", "internal_rules", "bylaws", "family_protocol", "other"},
-    "CSO":     {"presentation", "business_plan", "org_chart", "other"},
+    "CSO":     {"presentation", "business_plan", "planeacion_estrategica", "org_chart", "other"},
     "CRO":     {"financial", "audit_plan", "presentation", "org_chart", "family_protocol", "other"},
 }
 

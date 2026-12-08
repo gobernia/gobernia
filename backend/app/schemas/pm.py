@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -37,3 +39,15 @@ class ResponsablePatch(BaseModel):
     responsable_email: str | None = None
     responsable_nombre: str | None = None
     fecha_compromiso: str | None = None
+    prioridad: Literal["alta", "media", "baja"] | None = None
+
+
+class DecisionIn(BaseModel):
+    """El dueño decide sobre un acuerdo sugerido por el Consejo. Al aceptarlo puede ajustarlo antes.
+    «pendiente» regresa un acuerdo descartado a las sugerencias."""
+    decision: Literal["aceptado", "descartado", "pendiente"]
+    descripcion: str | None = Field(default=None, max_length=2000)
+    responsable_nombre: str | None = None
+    responsable_email: str | None = None
+    fecha_compromiso: str | None = None
+    prioridad: Literal["alta", "media", "baja"] | None = None
