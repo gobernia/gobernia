@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Loader2, Check, ArrowRight, CalendarCheck, BadgeCheck, RotateCcw, AlertTriangle } from "lucide-react"
+import { Loader2, Check, ArrowRight, CalendarCheck, BadgeCheck, RotateCcw, AlertTriangle, ChevronRight } from "lucide-react"
 import { PageShell, Prose } from "@/components/ui/PageShell"
 import { MiEstrategiaHeader } from "@/components/estrategia/MiEstrategiaHeader"
+import { PestanasInternas } from "@/components/estrategia/PestanasInternas"
 import {
   getPlanAnual, aprobarPlanAnual, reabrirPlanAnual,
   type PlanAnual, type PilarAnual,
@@ -67,7 +68,7 @@ export default function PlanAnualPage() {
       <MiEstrategiaHeader title={`Plan anual${plan ? ` · ${anio}` : ""}`} />
 
       <main>
-        <PageShell className="py-10 space-y-8">
+        <PageShell className="py-8 space-y-8">
 
           {!loaded && (
             <div className="flex items-center justify-center rounded-[26px] border p-16" style={{ background: CARD, borderColor: LINE }}>
@@ -100,7 +101,7 @@ export default function PlanAnualPage() {
 
           {loaded && plan && !sinPrioridades && (
             plan.aprobado
-              ? <PlanAprobado plan={plan} onChange={setPlan} aliveRef={aliveRef} />
+              ? <PlanAprobado plan={plan} onChange={setPlan} aliveRef={aliveRef} lema={roadmap?.temas_por_anio?.anio1} />
               : <ModoSeleccion plan={plan} onChange={setPlan} aliveRef={aliveRef} />
           )}
 
@@ -346,10 +347,46 @@ function PilarSeleccionable({
 }
 
 // ── Plan aprobado ─────────────────────────────────────────────────
+// Brief Fase II: Resumen (enfoque del año, avance y seguimiento por prioridad),
+// Prioridades (detalle con indicadores y acciones; sin «Por qué importa» ni
+// «Riesgos») e Indicadores (línea base → meta). El avance sale de las tareas
+// vivas de cada prioridad (las que quedaron dentro del plan).
+type TabPlan = "resumen" | "prioridades" | "indicadores"
+const TABS_PLAN: { key: TabPlan; label: string }[] = [
+  { key: "resumen", label: "Resumen" },
+  { key: "prioridades", label: "Prioridades" },
+  { key: "indicadores", label: "Indicadores" },
+]
+
+const ESTADO_TAREA: Record<string, { label: string; color: string; bg: string }> = {
+  completada:  { label: "Hecha",      color: TEAL,    bg: "#E6F2F0" },
+  en_progreso: { label: "En proceso", color: TEAL,    bg: "#F0F7F6" },
+  pendiente:   { label: "Por iniciar", color: MUTED,  bg: "#F1F2F4" },
+}
+const estadoTarea = (s: string) => ESTADO_TAREA[s] ?? ESTADO_TAREA.pendiente
+
+function avance(p: PilarAnual) {
+  const tareas = (p.tareas ?? []).filter(t => t.incluida)
+  const hechas = tareas.filter(t => t.status === "completada").length
+  const enProceso = tareas.filter(t => t.status === "en_progreso").length
+  return { total: tareas.length, hechas, enProceso, porIniciar: tareas.length - hechas - enProceso }
+}
+const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0)
+
+function BarraAvance({ valor, alto = 8 }: { valor: number; alto?: number }) {
+  return (
+    <div className="w-full overflow-hidden rounded-full" style={{ background: "#ECEDEF", height: alto }}>
+      <div className="h-full rounded-full transition-all" style={{ width: `${valor}%`, background: TEAL }} />
+    </div>
+  )
+}
+
 function PlanAprobado({
-  plan, onChange, aliveRef,
-}: { plan: PlanAnual; onChange: (p: PlanAnual) => void; aliveRef: React.RefObject<boolean> }) {
+  plan, onChange, aliveRef, lema,
+}: { plan: PlanAnual; onChange: (p: PlanAnual) => void; aliveRef: React.RefObject<boolean>; lema?: string }) {
   const [reopening, setReopening] = useState(false)
+  const [tab, setTab] = useState<TabPlan>("resumen")
+  const [sel, setSel] = useState(0)
   const aprobados = plan.pilares_aprobados
 
   const fecha = plan.aprobado_at
@@ -367,114 +404,269 @@ function PlanAprobado({
     }
   }
 
+  const abrir = (i: number) => { setSel(i); setTab("prioridades") }
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE }}
-      className="space-y-6"
-    >
-      {/* Sello + reabrir */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[26px] border p-4"
-        style={{ borderColor: LINE, background: CARD }}>
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: NAVY }}>
-            <BadgeCheck className="h-5 w-5 text-white" />
-          </span>
-          <div>
-            <p className="text-sm font-bold" style={{ color: NAVY, ...SANS }}>
-              Plan anual aprobado{fecha ? ` · ${fecha}` : ""}
-            </p>
-            <p className="text-xs" style={{ color: INK2 }}>
-              {aprobados.length} {aprobados.length === 1 ? "prioridad" : "prioridades"} en seguimiento este año.
-            </p>
+    <div>
+      <PestanasInternas tabs={TABS_PLAN} activa={tab} onChange={setTab} label="Partes del plan anual" />
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: EASE }}
+        className="space-y-6"
+      >
+        {tab === "resumen" && (
+          <ResumenPlan plan={plan} lema={lema} fecha={fecha} reopening={reopening} onReabrir={reabrir} onAbrir={abrir} />
+        )}
+        {tab === "prioridades" && aprobados.length > 0 && (
+          <DetallePrioridades aprobados={aprobados} sel={Math.min(sel, aprobados.length - 1)} onSel={setSel} />
+        )}
+        {tab === "indicadores" && <IndicadoresPlan aprobados={aprobados} />}
+      </motion.div>
+    </div>
+  )
+}
+
+function Stat({ valor, label, color = INK }: { valor: string; label: string; color?: string }) {
+  return (
+    <div className="rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+      <p className="text-2xl font-semibold tabular-nums tracking-tight" style={{ ...SANS, color }}>{valor}</p>
+      <p className="mt-1 text-xs" style={{ color: MUTED }}>{label}</p>
+    </div>
+  )
+}
+
+function ResumenPlan({
+  plan, lema, fecha, reopening, onReabrir, onAbrir,
+}: {
+  plan: PlanAnual; lema?: string; fecha: string | null; reopening: boolean
+  onReabrir: () => void; onAbrir: (i: number) => void
+}) {
+  const aprobados = plan.pilares_aprobados
+  const porPrioridad = aprobados.map(avance)
+  const total = porPrioridad.reduce((s, a) => s + a.total, 0)
+  const hechas = porPrioridad.reduce((s, a) => s + a.hechas, 0)
+  const enProceso = porPrioridad.reduce((s, a) => s + a.enProceso, 0)
+  const porIniciar = total - hechas - enProceso
+  const kpis = aprobados.flatMap(p => (p.kpis ?? []).filter(k => k.label))
+  const conMeta = kpis.filter(k => k.meta?.trim()).length
+
+  return (
+    <>
+      {/* Enfoque del año */}
+      <section className="rounded-[26px] p-[30px]" style={{ background: NAVY, color: "#fff" }}>
+        <p className="text-[10px] font-medium uppercase tracking-widest" style={{ color: "rgba(255,255,255,.6)" }}>Enfoque estratégico {plan.anio}</p>
+        <p className="mt-2 text-lg font-semibold leading-snug" style={SANS}>{lema || "Tu plan del año"}</p>
+        <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,.75)" }}>
+          {aprobados.length} {aprobados.length === 1 ? "prioridad" : "prioridades"} en seguimiento
+          {fecha ? ` · plan aprobado el ${fecha}` : ""}
+        </p>
+      </section>
+
+      {/* Datos clave */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat valor={String(aprobados.length)} label="Prioridades del año" />
+        <Stat valor={`${hechas} de ${total}`} label="Acciones hechas" color={hechas > 0 ? TEAL : INK} />
+        <Stat valor={String(enProceso)} label="Acciones en proceso" color={enProceso > 0 ? TEAL : INK} />
+        <Stat valor={`${conMeta} de ${kpis.length}`} label="Indicadores con meta definida" />
+      </div>
+
+      {/* Avance del año */}
+      {total > 0 && (
+        <section className="rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Avance de acciones del año</h2>
+            <span className="text-lg font-semibold tabular-nums" style={{ ...SANS, color: TEAL }}>{pct(hechas, total)}%</span>
           </div>
+          <div className="mt-3"><BarraAvance valor={pct(hechas, total)} /></div>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: INK2 }}>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: TEAL }} />{hechas} hechas</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: "#7fb8b1" }} />{enProceso} en proceso</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: "#c4c8cf" }} />{porIniciar} por iniciar</span>
+          </div>
+        </section>
+      )}
+
+      {/* Seguimiento por prioridad */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Seguimiento de prioridades</h2>
+        <div className="space-y-2.5">
+          {aprobados.map((p, i) => {
+            const a = porPrioridad[i]
+            return (
+              <button key={p.indice} type="button" onClick={() => onAbrir(i)}
+                className="group flex w-full items-center gap-4 rounded-[22px] p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]"
+                style={{ background: CARD, border: `1px solid ${LINE}` }}>
+                <span className="text-xs font-semibold tabular-nums" style={{ color: NAVY }}>{String(i + 1).padStart(2, "0")}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-tight" style={{ ...SANS, color: INK }}>{p.nombre || `Prioridad ${i + 1}`}</span>
+                  <span className="mt-1 block text-xs" style={{ color: MUTED }}>
+                    {a.total > 0 ? `${a.hechas} de ${a.total} acciones hechas${a.enProceso ? ` · ${a.enProceso} en proceso` : ""}` : "Sin acciones todavía"}
+                  </span>
+                  <span className="mt-2.5 block"><BarraAvance valor={pct(a.hechas, a.total)} alto={6} /></span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0" style={{ color: MUTED }} />
+              </button>
+            )
+          })}
         </div>
+      </section>
+
+      {/* Reabrir */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-4" style={{ background: SAND }}>
+        <p className="inline-flex items-center gap-2 text-[13px]" style={{ color: INK2 }}>
+          <BadgeCheck className="h-4 w-4" style={{ color: TEAL }} />
+          Plan anual aprobado{fecha ? ` el ${fecha}` : ""}. Para cambiar prioridades, reábrelo.
+        </p>
         <button
-          onClick={reabrir}
+          onClick={onReabrir}
           disabled={reopening}
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
-          style={{ background: ACCENT }}
+          className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+          style={{ borderColor: NAVY, color: NAVY }}
         >
           {reopening
             ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Reabriendo…</>
             : <><RotateCcw className="h-3.5 w-3.5" /> Reabrir para cambiar</>}
         </button>
       </div>
+    </>
+  )
+}
 
-      {/* Prioridades aprobadas */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {aprobados.map((p, i) => (
-          <article key={p.indice} className="overflow-hidden rounded-[26px] border" style={{ borderColor: LINE }}>
-            <div className="p-5 text-white" style={{ background: NAVY }}>
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50">
-                Prioridad {i + 1}
-              </span>
-              <h3 className="mt-1 text-base font-bold leading-tight" style={SANS}>{p.nombre || `Prioridad ${i + 1}`}</h3>
-              {(p.objetivo || p.descripcion) && (
-                <p className="mt-2 text-xs leading-relaxed text-white/80">{p.objetivo || p.descripcion}</p>
-              )}
-            </div>
-            <div className="space-y-4 p-5">
-              {/* Razón: por qué esta prioridad importa */}
-              {p.razon && (
-                <div className="rounded-xl border-l-2 pl-3" style={{ borderColor: LINE }}>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: MUTED }}>Por qué importa</p>
-                  <p className="mt-0.5 text-xs leading-relaxed" style={{ color: INK }}>{p.razon}</p>
-                </div>
-              )}
-              {/* Indicadores: línea base → meta */}
-              {(p.kpis ?? []).filter(k => k.label).length > 0 && (
-                <div>
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: MUTED }}>
-                    Indicadores <span style={{ color: MUTED }}>· línea base → meta</span>
-                  </p>
-                  <ul className="space-y-2">
-                    {(p.kpis ?? []).filter(k => k.label).map((k, j) => (
-                      <li key={j} className="flex items-baseline justify-between gap-3 text-xs">
-                        <span style={{ color: INK }}>{k.label}</span>
-                        <span className="shrink-0 tabular-nums" style={{ color: INK2 }}>
-                          {k.actual || "—"}
-                          <span className="mx-1" style={{ color: MUTED }}>→</span>
-                          <span className="font-semibold" style={{ color: TEAL }}>{k.meta || "por definir"}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {/* Tareas */}
-              {(p.estrategias ?? []).length > 0 && (
-                <div>
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: MUTED }}>Tareas</p>
-                  <ol className="space-y-1.5">
-                    {(p.estrategias ?? []).map((s, j) => (
-                      <li key={j} className="flex gap-2 text-xs leading-relaxed" style={{ color: INK2 }}>
-                        <span className="shrink-0 font-bold tabular-nums" style={{ color: NAVY }}>{j + 1}.</span>
-                        <span>{s}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-              {/* Riesgos de la prioridad */}
-              {(p.riesgos ?? []).length > 0 && (
-                <div>
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: AMBER }}>Riesgos</p>
-                  <ul className="space-y-1.5">
-                    {(p.riesgos ?? []).map((r, j) => (
-                      <li key={j} className="flex gap-2 text-xs leading-relaxed" style={{ color: INK2 }}>
-                        <span className="mt-1 h-1 w-1 shrink-0 rounded-full" style={{ background: AMBER }} />
-                        <span>{r}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </article>
+function DetallePrioridades({ aprobados, sel, onSel }: { aprobados: PilarAnual[]; sel: number; onSel: (i: number) => void }) {
+  const p = aprobados[sel]
+  const kpis = (p.kpis ?? []).filter(k => k.label)
+  const tareas = (p.tareas ?? []).filter(t => t.incluida)
+  const a = avance(p)
+  return (
+    <>
+      {/* Elegir prioridad */}
+      <div className="flex flex-wrap gap-2">
+        {aprobados.map((x, i) => (
+          <button key={x.indice} type="button" onClick={() => onSel(i)}
+            className="rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors"
+            style={i === sel ? { background: NAVY, borderColor: NAVY, color: "#fff" } : { background: CARD, borderColor: LINE, color: INK2 }}>
+            {String(i + 1).padStart(2, "0")} · {x.nombre || `Prioridad ${i + 1}`}
+          </button>
         ))}
       </div>
-    </motion.div>
+
+      {/* Encabezado de la prioridad */}
+      <section className="rounded-[26px] p-[30px]" style={{ background: NAVY, color: "#fff" }}>
+        <p className="text-[10px] font-medium uppercase tracking-widest" style={{ color: "rgba(255,255,255,.6)" }}>
+          Prioridad {String(sel + 1).padStart(2, "0")}
+        </p>
+        <h2 className="mt-2 text-lg font-semibold leading-snug" style={SANS}>{p.nombre || `Prioridad ${sel + 1}`}</h2>
+        {(p.objetivo || p.descripcion) && (
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,.78)" }}>{p.objetivo || p.descripcion}</p>
+        )}
+        {a.total > 0 && (
+          <div className="mt-5 flex items-center gap-4">
+            <div className="flex-1 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,.15)", height: 6 }}>
+              <div className="h-full rounded-full" style={{ width: `${pct(a.hechas, a.total)}%`, background: "#5fc3b4" }} />
+            </div>
+            <span className="text-xs tabular-nums" style={{ color: "rgba(255,255,255,.8)" }}>{a.hechas} de {a.total} hechas</span>
+          </div>
+        )}
+      </section>
+
+      {/* Indicadores de la prioridad */}
+      {kpis.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Indicadores de la prioridad</h3>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {kpis.map((k, j) => (
+              <div key={j} className="rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+                <p className="text-sm font-semibold" style={{ ...SANS, color: INK }}>{k.label}</p>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-[9.5px] uppercase tracking-widest" style={{ color: MUTED }}>Línea base</p>
+                    <p className="mt-0.5 text-base font-semibold tabular-nums" style={{ color: INK2 }}>{k.actual || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9.5px] uppercase tracking-widest" style={{ color: MUTED }}>Meta anual</p>
+                    <p className="mt-0.5 text-base font-semibold tabular-nums" style={{ color: k.meta ? TEAL : MUTED }}>{k.meta || "por definir"}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Plan de acción y tareas */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(p.estrategias ?? []).length > 0 && (
+          <section className="rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+            <h3 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Plan de acción</h3>
+            <ol className="mt-3 space-y-2">
+              {(p.estrategias ?? []).map((s, j) => (
+                <li key={j} className="flex gap-2.5 text-sm leading-relaxed" style={{ color: INK2 }}>
+                  <span className="shrink-0 text-xs font-semibold tabular-nums pt-0.5" style={{ color: NAVY }}>{j + 1}.</span>
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <section className="rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Tareas</h3>
+            <Link href="/dashboard/consejo" className="text-xs font-medium underline" style={{ color: NAVY }}>Ver en el Board</Link>
+          </div>
+          {tareas.length > 0 ? (
+            <ul className="mt-3 divide-y" style={{ borderColor: LINE }}>
+              {tareas.map(t => {
+                const e = estadoTarea(t.status)
+                return (
+                  <li key={t.id} className="flex items-start justify-between gap-3 py-2.5" style={{ borderColor: LINE }}>
+                    <span className="text-sm leading-snug" style={{ color: INK }}>{t.title}</span>
+                    <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium" style={{ background: e.bg, color: e.color }}>{e.label}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm" style={{ color: MUTED }}>Sin tareas todavía.</p>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}
+
+function IndicadoresPlan({ aprobados }: { aprobados: PilarAnual[] }) {
+  const filas = aprobados.flatMap((p, i) =>
+    (p.kpis ?? []).filter(k => k.label?.trim()).map(k => ({ prioridad: p.nombre || `Prioridad ${i + 1}`, ...k })))
+  if (filas.length === 0) {
+    return <p className="text-sm" style={{ color: MUTED }}>Tus prioridades todavía no tienen indicadores.</p>
+  }
+  return (
+    <section className="overflow-hidden rounded-[22px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-widest" style={{ color: MUTED, background: SAND }}>
+            <th className="px-5 py-3 font-medium">Indicador</th>
+            <th className="hidden px-5 py-3 font-medium md:table-cell">Prioridad</th>
+            <th className="px-5 py-3 font-medium">Línea base</th>
+            <th className="px-5 py-3 font-medium">Meta anual</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f, i) => (
+            <tr key={i} className="border-t" style={{ borderColor: LINE }}>
+              <td className="px-5 py-3.5" style={{ color: INK }}>
+                {f.label}
+                <span className="mt-0.5 block text-xs md:hidden" style={{ color: MUTED }}>{f.prioridad}</span>
+              </td>
+              <td className="hidden px-5 py-3.5 text-[13px] md:table-cell" style={{ color: INK2 }}>{f.prioridad}</td>
+              <td className="px-5 py-3.5 tabular-nums" style={{ color: INK2 }}>{f.actual || "—"}</td>
+              <td className="px-5 py-3.5 font-semibold tabular-nums" style={{ color: f.meta ? TEAL : MUTED }}>{f.meta || "por definir"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }
