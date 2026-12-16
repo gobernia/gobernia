@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Loader2, ArrowRight, Map as MapIcon, CalendarCheck, Pencil, BadgeCheck, RotateCcw, Check } from "lucide-react"
-import { PageShell, PageHeader } from "@/components/ui/PageShell"
+import { PageShell } from "@/components/ui/PageShell"
+import { MiEstrategiaHeader } from "@/components/estrategia/MiEstrategiaHeader"
 import {
   getRoadmap, saveRoadmap, getRoadmapEstado, validarRoadmap, reabrirRoadmap,
   type Roadmap, type Pilar, type RoadmapEstado,
@@ -46,9 +47,8 @@ export default function RoadmapBetaPage() {
 
   return (
     <div className="min-h-dvh text-black antialiased" style={{ background: PAPER }}>
-      <PageHeader
-        eyebrow="Cómo te ves a 3 años"
-        title="Estrategia"
+      <MiEstrategiaHeader
+        title="Estrategia a 3 años"
         actions={
           hasRoadmap ? (
             <Link

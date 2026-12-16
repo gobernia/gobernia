@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
-  Home, Users, FileSearch, Library,
+  Home, Users, Library, Compass,
   Settings, LogOut, Menu, X, ImagePlus, Loader2, UsersRound, ShieldCheck,
 } from "lucide-react"
-import { Map, CalendarCheck } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useOnboardingStore } from "@/lib/store"
 import GoberniaLogo from "@/components/ui/GoberniaLogo"
 import { getLogo, uploadLogo, LOGO_ACCEPT } from "@/lib/logo"
 import { esAdmin } from "@/lib/admin"
+import { RUTAS_MI_ESTRATEGIA } from "@/components/estrategia/MiEstrategiaHeader"
 
 // Menú lateral bento: riel oscuro pegado al borde. Arriba, el LOGO DE LA EMPRESA
 // (clic para cambiarlo). Abajo, el logo de Gobernia sobre "Mi perfil". La pestaña
@@ -20,9 +20,8 @@ import { esAdmin } from "@/lib/admin"
 const LINKS = [
   // El Inicio es la página del Secretario (Todd al centro).
   { href: "/dashboard", label: "Inicio", exact: true, icon: Home },
-  { href: "/dashboard/diagnostico", label: "Diagnóstico", exact: false, icon: FileSearch },
-  { href: "/dashboard/roadmap-beta", label: "Estrategia", exact: false, icon: Map },
-  { href: "/dashboard/plan-anual", label: "Plan anual", exact: false, icon: CalendarCheck },
+  // "Mi Estrategia" junta Diagnóstico, Estrategia a 3 años y Plan anual (pestañas arriba).
+  { href: "/dashboard/diagnostico", label: "Mi Estrategia", exact: false, icon: Compass, rutas: RUTAS_MI_ESTRATEGIA },
   { href: "/dashboard/consejo", label: "Board IA", exact: false, icon: Users },
   { href: "/dashboard/consejeros", label: "Mis consejeros", exact: false, icon: UsersRound },
   { href: "/dashboard/biblioteca", label: "Biblioteca", exact: false, icon: Library },
@@ -70,8 +69,9 @@ export default function Sidebar() {
     router.push("/")
   }
 
-  const isActive = (href: string, exact: boolean) =>
-    exact ? pathname === href : pathname.startsWith(href)
+  const isActive = (href: string, exact: boolean, rutas?: string[]) =>
+    rutas ? rutas.some(r => pathname.startsWith(r))
+      : exact ? pathname === href : pathname.startsWith(href)
 
   const ITEM = "flex items-center gap-3 px-4 py-2.5 text-[15px] font-medium transition-colors"
 
@@ -108,7 +108,7 @@ export default function Sidebar() {
       <nav className="flex-1 space-y-1.5 pl-3 pr-0">
         {LINKS.map(l => {
           const Icon = l.icon
-          const active = isActive(l.href, l.exact)
+          const active = isActive(l.href, l.exact, "rutas" in l ? l.rutas : undefined)
           return (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)} {...itemProps(active, notch)}>
               <Icon className="h-[19px] w-[19px] shrink-0" />

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Loader2, Check, ArrowRight, CalendarCheck, BadgeCheck, RotateCcw, AlertTriangle } from "lucide-react"
-import { PageShell, PageHeader, Prose } from "@/components/ui/PageShell"
+import { PageShell, Prose } from "@/components/ui/PageShell"
+import { MiEstrategiaHeader } from "@/components/estrategia/MiEstrategiaHeader"
 import {
   getPlanAnual, aprobarPlanAnual, reabrirPlanAnual,
   type PlanAnual, type PilarAnual,
@@ -63,7 +64,7 @@ export default function PlanAnualPage() {
 
   return (
     <div className="min-h-dvh text-black antialiased">
-      <PageHeader eyebrow="El año en curso" title={`Plan anual${plan ? ` · ${anio}` : ""}`} />
+      <MiEstrategiaHeader title={`Plan anual${plan ? ` · ${anio}` : ""}`} />
 
       <main>
         <PageShell className="py-10 space-y-8">
