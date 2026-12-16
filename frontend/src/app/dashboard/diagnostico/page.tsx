@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { PageShell } from "@/components/ui/PageShell"
 import { MiEstrategiaHeader } from "@/components/estrategia/MiEstrategiaHeader"
+import { PestanasInternas } from "@/components/estrategia/PestanasInternas"
 import { getRoadmap } from "@/lib/roadmap"
 import { roadmapIsEmpty } from "@/components/roadmap/shared"
 import { EsperaConsejo } from "@/components/ui/EsperaConsejo"
@@ -448,19 +449,7 @@ export default function DiagnosticoPage() {
       {header}
       <main>
         <PageShell className="py-8">
-          {/* Pestañas internas del Diagnóstico */}
-          <div role="tablist" aria-label="Partes del diagnóstico" className="mb-6 inline-flex gap-1 rounded-full p-1" style={{ background: SAND }}>
-            {TABS.map(t => {
-              const activa = tab === t.key
-              return (
-                <button key={t.key} role="tab" aria-selected={activa} onClick={() => setTab(t.key)}
-                  className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]"
-                  style={activa ? { background: CARD, color: INK, boxShadow: "0 1px 2px rgba(14,22,38,.08)" } : { color: MUTED }}>
-                  {t.label}
-                </button>
-              )
-            })}
-          </div>
+          <PestanasInternas tabs={TABS} activa={tab} onChange={setTab} label="Partes del diagnóstico" />
 
           <motion.div
             key={tab}

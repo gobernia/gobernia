@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Loader2, ArrowRight, Map as MapIcon, CalendarCheck, Pencil, BadgeCheck, RotateCcw, Check } from "lucide-react"
+import { Loader2, ArrowRight, Map as MapIcon, CalendarCheck, Pencil, BadgeCheck, RotateCcw, Check, Download } from "lucide-react"
 import { PageShell } from "@/components/ui/PageShell"
 import { MiEstrategiaHeader } from "@/components/estrategia/MiEstrategiaHeader"
+import { PestanasInternas } from "@/components/estrategia/PestanasInternas"
 import {
-  getRoadmap, saveRoadmap, getRoadmapEstado, validarRoadmap, reabrirRoadmap,
+  getRoadmap, saveRoadmap, getRoadmapEstado, validarRoadmap, reabrirRoadmap, downloadRoadmapPdf,
   type Roadmap, type Pilar, type RoadmapEstado,
 } from "@/lib/roadmap"
 import { aniosDelPlan, pilarColor, roadmapIsEmpty, splitLines, joinLines, padSlots, emptyKpi } from "@/components/roadmap/shared"
@@ -25,13 +26,26 @@ const SAND  = "#E8E3D8"
 const BNAVY = "#152742"
 const ACCENT = "#152742" // azul marino (brief Fase II: sin naranja)
 const LINE  = "#E2E2DC"
+const GREEN = "#0f766e"
 const SANS: CSSProperties = { fontFamily: "var(--font-sans)" }
 
 type AnioKey = "anio1" | "anio2" | "anio3"
 
+type Tab = "resumen" | "pilares" | "indicadores" | "roadmap"
+const TABS: { key: Tab; label: string }[] = [
+  { key: "resumen", label: "Resumen" },
+  { key: "pilares", label: "Pilares" },
+  { key: "indicadores", label: "Indicadores" },
+  { key: "roadmap", label: "Roadmap" },
+]
+
 export default function RoadmapBetaPage() {
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [estado, setEstado] = useState<RoadmapEstado | null>(null)
+  const [tab, setTab] = useState<Tab>("resumen")
+  const [pilarSel, setPilarSel] = useState(0)
+  const [descargando, setDescargando] = useState(false)
   const aliveRef = useRef(true)
 
   useEffect(() => {
@@ -40,30 +54,47 @@ export default function RoadmapBetaPage() {
       .then(r => { if (aliveRef.current) setRoadmap(r) })
       .catch(() => { if (aliveRef.current) setRoadmap(null) })
       .finally(() => { if (aliveRef.current) setLoaded(true) })
+    getRoadmapEstado().then(e => { if (aliveRef.current) setEstado(e) }).catch(() => {})
     return () => { aliveRef.current = false }
   }, [])
 
   const hasRoadmap = !!roadmap && !roadmapIsEmpty(roadmap)
+  const [, , anioFinal] = aniosDelPlan(roadmap?.anio_objetivo)
+
+  const descargarPdf = async () => {
+    setDescargando(true)
+    try { await downloadRoadmapPdf() } catch { /* noop */ } finally { setDescargando(false) }
+  }
+
+  const abrirPilar = (i: number) => { setPilarSel(i); setTab("pilares") }
 
   return (
     <div className="min-h-dvh text-black antialiased" style={{ background: PAPER }}>
       <MiEstrategiaHeader
-        title="Estrategia a 3 años"
+        title={hasRoadmap ? `Estrategia ${anioFinal - 2}–${anioFinal}` : "Estrategia a 3 años"}
         actions={
           hasRoadmap ? (
-            <Link
-              href="/dashboard/plan-anual"
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white transition-colors"
-              style={{ background: ACCENT }}
-            >
-              <CalendarCheck className="h-3.5 w-3.5" /> Ir a mi Plan anual
-            </Link>
+            <>
+              <button onClick={descargarPdf} disabled={descargando}
+                className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-medium text-gray-700 transition-colors disabled:opacity-50 hover:border-[#0E1626] hover:text-[#0E1626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]"
+                style={{ borderColor: LINE }}>
+                {descargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                PDF
+              </button>
+              <Link
+                href="/dashboard/plan-anual"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium text-white transition-colors"
+                style={{ background: ACCENT }}
+              >
+                <CalendarCheck className="h-3.5 w-3.5" /> Ir a mi Plan anual
+              </Link>
+            </>
           ) : undefined
         }
       />
 
       <main>
-        <PageShell className="py-10 space-y-8">
+        <PageShell className="py-8">
 
           {/* Cargando */}
           {!loaded && (
@@ -95,14 +126,42 @@ export default function RoadmapBetaPage() {
             </div>
           )}
 
-          {/* Primero lo esencial: misión, visión y sus compromisos (antes vivían en el Inicio) */}
-          {loaded && hasRoadmap && <MisionVision roadmap={roadmap!} />}
+          {loaded && hasRoadmap && (
+            <>
+              <PestanasInternas tabs={TABS} activa={tab} onChange={setTab} label="Partes de la estrategia" />
 
-          {/* La línea de tiempo, año por año */}
-          {loaded && hasRoadmap && <RoadmapTresAnios roadmap={roadmap!} />}
+              {/* Estrategia en borrador: que no se pierda el paso de validarla */}
+              {estado && estado.status !== "validado" && tab !== "pilares" && (
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-4" style={{ background: SAND }}>
+                  <p className="text-[13px] leading-relaxed" style={{ color: INK2 }}>
+                    Tu estrategia está en <span className="font-semibold" style={{ color: INK }}>borrador</span>. Revisa los pilares,
+                    ajusta lo que haga falta y valídala para pasar al Plan anual.
+                  </p>
+                  <button type="button" onClick={() => setTab("pilares")}
+                    className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium text-white"
+                    style={{ background: BNAVY }}>
+                    Revisar pilares <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
-          {/* Los pilares de la estrategia: seleccionables y editables */}
-          {loaded && hasRoadmap && <PilaresEstrategia roadmap={roadmap!} onChange={setRoadmap} />}
+              <motion.div
+                key={tab}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: EASE }}
+                className="space-y-8"
+              >
+                {tab === "resumen" && <ResumenEstrategia roadmap={roadmap!} onPilar={abrirPilar} />}
+                {tab === "pilares" && (
+                  <PilaresEstrategia roadmap={roadmap!} onChange={setRoadmap}
+                    sel={pilarSel} onSel={setPilarSel} estado={estado} onEstado={setEstado} />
+                )}
+                {tab === "indicadores" && <Indicadores roadmap={roadmap!} />}
+                {tab === "roadmap" && <RoadmapTresAnios roadmap={roadmap!} />}
+              </motion.div>
+            </>
+          )}
 
         </PageShell>
       </main>
@@ -110,41 +169,154 @@ export default function RoadmapBetaPage() {
   )
 }
 
-// ── Misión, visión y compromisos ────────────────────────────────────────────
-// Lo que antes abría el Inicio ("Estrategia de un vistazo"): arriba de todo en
-// Estrategia, en tarjetas sobrias (azul marino y blanco, sin naranja).
-function MisionVision({ roadmap }: { roadmap: Roadmap }) {
+// ── Resumen ─────────────────────────────────────────────────────────────────
+// Brief Fase II: primero Misión y Visión; debajo de la visión, sus metas (los
+// KPIs, normalmente financieros) y los «Pilares estratégicos al <año>»; al final
+// la ruta de los tres años en una línea por año.
+function ResumenEstrategia({ roadmap, onPilar }: { roadmap: Roadmap; onPilar: (i: number) => void }) {
+  const [a1, a2, a3] = aniosDelPlan(roadmap.anio_objetivo)
+  const metas = (roadmap.metas_3anios ?? []).filter(m => m.meta?.trim())
   const compromisos = (roadmap.objetivos_estrategicos ?? []).map(o => o.trim()).filter(Boolean)
-  if (!roadmap.mision && !roadmap.vision && compromisos.length === 0) return null
+  const pilares = (roadmap.pilares ?? []).filter(p => p.nombre?.trim())
+  const temas = roadmap.temas_por_anio ?? {}
+  const ruta = [
+    { n: a1, lema: temas.anio1, activo: true },
+    { n: a2, lema: temas.anio2, activo: false },
+    { n: a3, lema: temas.anio3, activo: false },
+  ]
+
   return (
-    <section className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-[26px] p-[30px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+    <>
+      {/* Misión y visión */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-5">
+        <div className="rounded-[26px] p-[30px] md:col-span-2" style={{ background: CARD, border: `1px solid ${LINE}` }}>
           <p className="mb-3 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: MUTED }}>Misión</p>
           <p className="text-sm leading-relaxed" style={{ ...SANS, color: INK }}>{roadmap.mision || "—"}</p>
         </div>
-        <div className="rounded-[26px] p-[30px]" style={{ background: BNAVY, color: "#fff" }}>
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: "rgba(255,255,255,.6)" }}>Visión</p>
-          <p className="text-sm leading-relaxed" style={SANS}>{roadmap.vision || "—"}</p>
+        <div className="rounded-[26px] p-[30px] md:col-span-3" style={{ background: BNAVY, color: "#fff" }}>
+          <p className="mb-3 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: "rgba(255,255,255,.6)" }}>Visión al {a3}</p>
+          <p className="text-base font-medium leading-relaxed" style={SANS}>{roadmap.vision || "—"}</p>
         </div>
-      </div>
-      {compromisos.length > 0 && (
-        <div className="rounded-[26px] p-[30px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
-          <p className="mb-4 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: MUTED }}>
-            Compromisos de la visión
-          </p>
-          <ol className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
-            {compromisos.map((c, i) => (
-              <li key={i} className="flex items-start gap-3 text-sm leading-snug" style={{ color: INK }}>
-                <span className="shrink-0 pt-[1px] text-xs font-semibold tabular-nums" style={{ ...SANS, color: BNAVY }}>
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span>{c}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+      </section>
+
+      {/* Metas de la visión (KPIs) */}
+      {(metas.length > 0 || compromisos.length > 0) && (
+        <section className="space-y-3">
+          <h2 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Metas de la visión</h2>
+          {metas.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {metas.map((m, i) => (
+                <div key={i} className="flex flex-col rounded-[22px] p-5" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+                  <p className="text-sm font-semibold leading-snug" style={{ ...SANS, color: INK }}>{m.meta}</p>
+                  {m.kpi && <p className="mt-1 text-xs" style={{ color: MUTED }}>{m.kpi}</p>}
+                  <div className="mt-auto flex items-end gap-4 pt-4 text-xs" style={{ color: MUTED }}>
+                    <div>
+                      <p className="uppercase tracking-widest text-[9.5px]">Hoy</p>
+                      <p className="mt-0.5 text-sm font-semibold tabular-nums" style={{ color: INK2 }}>{m.valor_actual || "—"}</p>
+                    </div>
+                    <ArrowRight className="mb-1 h-3.5 w-3.5" />
+                    <div>
+                      <p className="uppercase tracking-widest text-[9.5px]">Meta {a3}</p>
+                      <p className="mt-0.5 text-sm font-semibold tabular-nums" style={{ color: m.target ? GREEN : MUTED }}>{m.target || "por definir"}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {compromisos.length > 0 && (
+            <ol className="grid grid-cols-1 gap-x-8 gap-y-2.5 rounded-[22px] p-5 md:grid-cols-2" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+              {compromisos.map((c, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm leading-snug" style={{ color: INK }}>
+                  <span className="shrink-0 pt-[1px] text-xs font-semibold tabular-nums" style={{ ...SANS, color: BNAVY }}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span>{c}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
+
+      {/* Pilares estratégicos al año final: tarjetas breves, al tocar abren su detalle */}
+      {pilares.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Pilares estratégicos al {a3}</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pilares.map((p, i) => (
+              <button key={i} type="button" onClick={() => onPilar(i)}
+                className="group flex items-start gap-4 rounded-[22px] p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]"
+                style={{ background: CARD, border: `1px solid ${LINE}` }}>
+                <span className="mt-0.5 text-xs font-semibold tabular-nums" style={{ color: pilarColor(i) }}>{String(i + 1).padStart(2, "0")}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-tight" style={{ ...SANS, color: INK }}>{p.nombre}</span>
+                  <span className="mt-1 block text-[13px] leading-snug line-clamp-2" style={{ color: INK2 }}>{p.descripcion || p.objetivo || ""}</span>
+                </span>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" style={{ color: MUTED }} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* La ruta: una línea por año */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold tracking-tight" style={{ ...SANS, color: INK }}>Nuestra ruta estratégica</h2>
+        <div className="divide-y rounded-[22px]" style={{ background: CARD, border: `1px solid ${LINE}`, borderColor: LINE }}>
+          {ruta.map(y => (
+            <div key={y.n} className="flex items-center gap-5 px-5 py-4" style={{ borderColor: LINE }}>
+              <span className="text-base font-bold tabular-nums" style={{ ...SANS, color: y.activo ? BNAVY : MUTED }}>{y.n}</span>
+              <span className="min-w-0 flex-1 text-sm font-medium" style={{ color: INK }}>{y.lema || "—"}</span>
+              <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]"
+                style={y.activo ? { background: BNAVY, color: "#fff" } : { background: SAND, color: MUTED }}>
+                {y.activo ? "En ejecución" : "Orientativo"}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs leading-relaxed" style={{ color: MUTED }}>
+          Solo el año en curso se ejecuta (su detalle está en tu Plan anual); los otros dos son orientativos y se ajustan al cerrar cada año.
+        </p>
+      </section>
+    </>
+  )
+}
+
+// ── Indicadores ─────────────────────────────────────────────────────────────
+// Los indicadores de cada pilar en una sola tabla: hoy → meta.
+function Indicadores({ roadmap }: { roadmap: Roadmap }) {
+  const filas = (roadmap.pilares ?? []).flatMap((p, pi) =>
+    (p.kpis ?? []).filter(k => k.label?.trim()).map(k => ({ pilar: p.nombre || `Pilar ${pi + 1}`, pi, ...k })))
+  if (filas.length === 0) {
+    return <p className="text-sm" style={{ color: MUTED }}>Tus pilares todavía no tienen indicadores. Puedes agregarlos al editar cada pilar.</p>
+  }
+  return (
+    <section className="overflow-hidden rounded-[22px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-widest" style={{ color: MUTED, background: SAND }}>
+            <th className="px-5 py-3 font-medium">Indicador</th>
+            <th className="hidden px-5 py-3 font-medium md:table-cell">Pilar</th>
+            <th className="px-5 py-3 font-medium">Hoy</th>
+            <th className="px-5 py-3 font-medium">Meta</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f, i) => (
+            <tr key={i} className="border-t" style={{ borderColor: LINE }}>
+              <td className="px-5 py-3.5" style={{ color: INK }}>
+                <span className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: pilarColor(f.pi) }} />
+                {f.label}
+                <span className="mt-0.5 block text-xs md:hidden" style={{ color: MUTED }}>{f.pilar}</span>
+              </td>
+              <td className="hidden px-5 py-3.5 text-[13px] md:table-cell" style={{ color: INK2 }}>{f.pilar}</td>
+              <td className="px-5 py-3.5 tabular-nums" style={{ color: INK2 }}>{f.actual || "—"}</td>
+              <td className="px-5 py-3.5 font-semibold tabular-nums" style={{ color: f.meta ? GREEN : MUTED }}>{f.meta || "por definir"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   )
 }
@@ -155,19 +327,17 @@ function MisionVision({ roadmap }: { roadmap: Roadmap }) {
 // SU ficha con estrategias e indicadores. Aquí además TODO es editable
 // (mientras la estrategia esté en borrador) — este es el paso donde se valida
 // la estrategia antes de generar el Plan anual.
-function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: (r: Roadmap) => void }) {
+function PilaresEstrategia({ roadmap, onChange, sel, onSel, estado, onEstado: setEstado }: {
+  roadmap: Roadmap; onChange: (r: Roadmap) => void
+  sel: number; onSel: (i: number) => void
+  estado: RoadmapEstado | null; onEstado: (e: RoadmapEstado) => void
+}) {
   const pilares = roadmap.pilares ?? []
-  const [sel, setSel] = useState(0)
-  const [estado, setEstado] = useState<RoadmapEstado | null>(null)
   const [editando, setEditando] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Pilar | null>(null)
   const [draftEstrategias, setDraftEstrategias] = useState("")
-
-  useEffect(() => {
-    getRoadmapEstado().then(setEstado).catch(() => {})
-  }, [])
 
   if (pilares.length === 0) return null
 
@@ -177,7 +347,7 @@ function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: 
   const num = String(activo + 1).padStart(2, "0")
 
   const seleccionar = (i: number) => {
-    setSel(i)
+    onSel(i)
     setEditando(false)
     setError(null)
   }
@@ -246,7 +416,7 @@ function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: 
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: EASE, delay: 0.1 }}
-      className="space-y-4 pt-4"
+      className="space-y-4"
     >
       <div className="px-1">
         <p className="text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: MUTED }}>
@@ -509,13 +679,17 @@ function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: 
   )
 }
 
-// El roadmap: sencillo, año por año. Qué debe conseguir la empresa cada año durante
-// los próximos tres. El detalle por prioridad y las tareas NO van aquí — van en el Plan.
+// El roadmap (brief Fase II): un solo hito por pilar por año, para entender la
+// secuencia sin entrar a detalle. El hito es el titular de la fase del año; si
+// no lo hay, el primer milestone. El detalle del año en curso vive en el Plan anual.
+function hitoDelAnio(p: Pilar, key: AnioKey): string {
+  return p.fases?.[key]?.titulo?.trim() || (p.milestones?.[key] ?? []).map(s => s.trim()).find(Boolean) || ""
+}
+
 function RoadmapTresAnios({ roadmap }: { roadmap: Roadmap }) {
   const [a1, a2, a3] = aniosDelPlan(roadmap.anio_objetivo)
   const temas = roadmap.temas_por_anio ?? {}
-  const pilares = roadmap.pilares ?? []
-
+  const pilares = (roadmap.pilares ?? []).filter(p => p.nombre?.trim())
   const anios: { n: number; key: AnioKey; lema?: string; activo: boolean }[] = [
     { n: a1, key: "anio1", lema: temas.anio1, activo: true },
     { n: a2, key: "anio2", lema: temas.anio2, activo: false },
@@ -523,119 +697,58 @@ function RoadmapTresAnios({ roadmap }: { roadmap: Roadmap }) {
   ]
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE }}
-      className="space-y-6"
-    >
-      {/* La pregunta que responde el roadmap + la regla de que solo el año 1 se ejecuta */}
-      <div className="max-w-3xl space-y-2">
-        <p className="text-sm font-medium leading-snug" style={{ ...SANS, color: INK }}>
-          ¿Qué debe conseguir la empresa en los próximos tres años para fortalecerse, crecer y
-          asegurar su continuidad?
-        </p>
-        <p className="text-sm leading-relaxed" style={{ color: INK2 }}>
-          Solo el <span className="font-semibold" style={{ color: INK }}>año en curso se ejecuta</span> — su detalle
-          y sus tareas están en tu{" "}
-          <Link href="/dashboard/plan-anual" className="font-medium underline" style={{ color: BNAVY }}>Plan anual</Link>.
-          Los <span style={{ color: ACCENT }}>años 2 y 3 son orientativos</span> y se ajustan al cerrar cada año.
-        </p>
+    <section className="space-y-4">
+      <p className="max-w-3xl text-sm leading-relaxed" style={{ color: INK2 }}>
+        Un hito por pilar cada año. Solo el <span className="font-semibold" style={{ color: INK }}>año en curso se ejecuta</span> — su
+        detalle y sus tareas están en tu{" "}
+        <Link href="/dashboard/plan-anual" className="font-medium underline" style={{ color: BNAVY }}>Plan anual</Link>;
+        los años 2 y 3 son orientativos.
+      </p>
+
+      <div className="overflow-x-auto rounded-[22px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead>
+            <tr>
+              <th className="w-[22%] px-5 py-4 align-bottom text-[10px] font-medium uppercase tracking-widest" style={{ color: MUTED, background: SAND }}>
+                Pilar
+              </th>
+              {anios.map(y => (
+                <th key={y.n} className="px-5 py-4 align-bottom" style={y.activo ? { background: BNAVY, color: "#fff" } : { background: SAND }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-base font-bold tabular-nums" style={{ ...SANS, color: y.activo ? "#fff" : INK }}>{y.n}</span>
+                    <span className="rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em]"
+                      style={y.activo ? { background: "rgba(255,255,255,0.16)", color: "#fff" } : { background: CARD, color: MUTED }}>
+                      {y.activo ? "En ejecución" : "Orientativo"}
+                    </span>
+                  </div>
+                  {y.lema && (
+                    <p className="mt-1 text-[13px] font-medium leading-snug" style={{ color: y.activo ? "rgba(255,255,255,0.85)" : INK2 }}>{y.lema}</p>
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {pilares.map((p, pi) => (
+              <tr key={pi} className="border-t align-top" style={{ borderColor: LINE }}>
+                <td className="px-5 py-4">
+                  <div className="border-l-2 pl-3" style={{ borderColor: pilarColor(pi) }}>
+                    <p className="text-sm font-bold leading-tight" style={{ ...SANS, color: INK }}>{p.nombre}</p>
+                  </div>
+                </td>
+                {anios.map(y => {
+                  const hito = hitoDelAnio(p, y.key)
+                  return (
+                    <td key={y.n} className="px-5 py-4 text-[13px] leading-relaxed" style={{ color: hito ? INK2 : MUTED, background: y.activo ? "rgba(21,39,66,0.035)" : undefined }}>
+                      {hito || "—"}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-
-      {/* Tres columnas: un año cada una */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        {anios.map((y, i) => (
-          <ColumnaAnio key={y.n} anio={y} orden={i + 1} pilares={pilares} />
-        ))}
-      </div>
-    </motion.div>
-  )
-}
-
-function ColumnaAnio({
-  anio, orden, pilares,
-}: {
-  anio: { n: number; key: AnioKey; lema?: string; activo: boolean }
-  orden: number
-  pilares: Pilar[]
-}) {
-  // Qué avanza cada pilar ESE año: su fase (el titular del año) y sus milestones.
-  const filas = pilares
-    .map((p, pi) => ({
-      nombre: p.nombre,
-      color: pilarColor(pi),
-      fase: p.fases?.[anio.key]?.titulo?.trim() || "",
-      hitos: (p.milestones?.[anio.key] ?? []).map(s => s.trim()).filter(Boolean),
-    }))
-    .filter(f => f.nombre && (f.fase || f.hitos.length > 0))
-
-  const activo = anio.activo
-
-  return (
-    <section
-      className="flex flex-col overflow-hidden rounded-[26px] border"
-      style={activo ? { borderColor: BNAVY } : { borderColor: LINE }}
-    >
-      {/* Cabecera del año */}
-      <div className="p-5" style={activo ? { background: BNAVY, color: "#fff" } : { background: SAND }}>
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ ...SANS, color: activo ? "rgba(255,255,255,0.55)" : MUTED }}>
-              Año {orden}
-            </p>
-            <p className="text-base font-bold tabular-nums" style={{ ...SANS, color: activo ? "#fff" : INK }}>{anio.n}</p>
-          </div>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]"
-            style={activo ? { background: "rgba(255,255,255,0.16)", color: "#fff" } : { background: CARD, color: ACCENT, border: `1px solid ${LINE}` }}
-          >
-            {activo ? "En ejecución" : "Orientativo"}
-          </span>
-        </div>
-        {anio.lema && (
-          <p className="mt-2 text-sm font-medium leading-snug" style={{ ...SANS, color: activo ? "rgba(255,255,255,0.92)" : INK }}>
-            «{anio.lema}»
-          </p>
-        )}
-      </div>
-
-      {/* Qué se trabaja ese año, prioridad por prioridad */}
-      <div className="flex-1 space-y-4 p-5" style={{ background: CARD }}>
-        {filas.length > 0 ? (
-          filas.map((f, j) => (
-            <div key={j} className="border-l-2 pl-3" style={{ borderColor: f.color }}>
-              <p className="text-sm font-bold leading-tight" style={{ ...SANS, color: INK }}>{f.nombre}</p>
-              {f.fase && <p className="mt-0.5 text-xs font-medium" style={{ color: INK2 }}>{f.fase}</p>}
-              {f.hitos.length > 0 && (
-                <ul className="mt-1.5 space-y-1">
-                  {f.hitos.map((h, k) => (
-                    <li key={k} className="flex gap-1.5 text-xs leading-relaxed" style={{ color: INK2 }}>
-                      <span className="mt-1 h-1 w-1 shrink-0 rounded-full" style={{ background: f.color }} />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))
-        ) : (
-          <p className="text-xs italic" style={{ color: MUTED }}>Sin actividades definidas para este año todavía.</p>
-        )}
-      </div>
-
-      {/* El año en curso conecta con el Plan anual */}
-      {activo && (
-        <div className="border-t p-4" style={{ borderColor: LINE }}>
-          <Link
-            href="/dashboard/plan-anual"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white transition-colors"
-            style={{ background: ACCENT }}
-          >
-            <CalendarCheck className="h-3.5 w-3.5" /> Trabajar este año en mi Plan anual
-          </Link>
-        </div>
-      )}
     </section>
   )
 }
