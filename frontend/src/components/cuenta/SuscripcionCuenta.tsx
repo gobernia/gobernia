@@ -69,7 +69,7 @@ function MiPlan({ s, regreso, onCancelar }: { s: MiSuscripcion; regreso: boolean
     return (
       <div className="space-y-3">
         <div className="flex items-start gap-3">
-          <Clock className="h-5 w-5 mt-0.5 shrink-0" style={{ color: "#B45309" }} />
+          <Clock className="h-5 w-5 mt-0.5 shrink-0" style={{ color: "#5a6b82" }} />
           <div>
             <p className="text-sm font-bold text-black">
               {regreso ? "Estamos confirmando tu pago" : "Tu pago está pendiente"}
@@ -94,7 +94,7 @@ function MiPlan({ s, regreso, onCancelar }: { s: MiSuscripcion; regreso: boolean
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" style={{ color: pausada ? "#B45309" : "#15803D" }} />
+        <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" style={{ color: pausada ? "#5a6b82" : "#15803D" }} />
         <div>
           <p className="text-sm font-bold text-black">
             {pausada ? "No pudimos cobrar tu tarjeta" : termina ? "Tu suscripción ya no se renovará" : "Tu suscripción está activa"}
@@ -256,7 +256,7 @@ export default function SuscripcionCuenta({ className = "" }: { className?: stri
           <h2 className="text-base font-bold text-black tracking-tight">Suscripción</h2>
         </div>
         {admin && !paraClientes && !tieneSuscripcion && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
             <Eye className="h-3.5 w-3.5" /> Solo tú la ves: tus clientes la verán cuando Stripe cobre en modo real
           </span>
         )}

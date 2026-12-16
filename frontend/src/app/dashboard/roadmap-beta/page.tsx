@@ -22,7 +22,7 @@ const MUTED = "#6E7686"
 const CARD  = "#FFFFFF"
 const SAND  = "#E8E3D8"
 const BNAVY = "#152742"
-const ACCENT = "#C2410C"
+const ACCENT = "#152742" // azul marino (brief Fase II: sin naranja)
 const LINE  = "#E2E2DC"
 const SANS: CSSProperties = { fontFamily: "var(--font-sans)" }
 
@@ -272,7 +272,7 @@ function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: 
               className="group relative flex min-h-[180px] cursor-pointer flex-col rounded-[26px] p-[26px] text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               style={esActivo ? { background: BNAVY, color: "#fff" } : { background: i % 2 === 0 ? SAND : CARD, border: esActivo ? "none" : `1px solid ${LINE}` }}
             >
-              <div className="text-xs font-semibold tabular-nums" style={{ color: ACCENT }}>
+              <div className="text-xs font-semibold tabular-nums" style={{ color: esActivo ? "rgba(255,255,255,.6)" : ACCENT }}>
                 {String(i + 1).padStart(2, "0")}
               </div>
               <div className="mt-2.5 text-base font-bold leading-tight tracking-tight" style={{ ...SANS, color: esActivo ? "#fff" : INK }}>
@@ -335,7 +335,7 @@ function PilaresEstrategia({ roadmap, onChange }: { roadmap: Roadmap; onChange: 
                   <ul className="space-y-2">
                     {(pilar.kpis ?? []).filter(k => k.label).map((k, j) => (
                       <li key={j} className="relative py-1 pl-[18px] text-[14.5px] leading-snug">
-                        <span className="absolute left-0 top-[11px] h-[7px] w-[7px] rounded-[2px]" style={{ background: ACCENT }} />
+                        <span className="absolute left-0 top-[11px] h-[7px] w-[7px] rounded-[2px]" style={{ background: "rgba(255,255,255,.6)" }} />
                         {k.label}
                         {(k.actual || k.meta) && (
                           <span className="ml-1.5 text-[12px] font-semibold" style={{ color: "rgba(255,255,255,.6)" }}>

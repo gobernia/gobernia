@@ -6,7 +6,7 @@ import { Check, Loader2 } from "lucide-react"
 const INK = "#0E1626"
 const MUTED = "#6E7686"
 const BNAVY = "#152742"
-const ACCENT = "#C2410C"
+const ACCENT = "#152742" // azul marino (brief Fase II: sin naranja)
 const LINE = "#E2E2DC"
 const SANS: CSSProperties = { fontFamily: "var(--font-sans)" }
 

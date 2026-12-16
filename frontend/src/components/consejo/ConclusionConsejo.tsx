@@ -20,7 +20,7 @@ import {
 
 const ESTADO_PUNTO: Record<EstadoPunto, { label: string; color: string }> = {
   cumplido:      { label: "Cumplido",      color: "#0f766e" },
-  parcial:       { label: "Parcial",       color: "#b45309" },
+  parcial:       { label: "Parcial",       color: "#1d4ed8" },
   no_cumplido:   { label: "No cumplido",   color: "#b91c1c" },
   sin_evidencia: { label: "Sin evidencia", color: "#5a6b82" },
 }
@@ -228,7 +228,7 @@ export default function ConclusionConsejo({
           {sinDueno > 0 && (
             <span
               className="text-[11px] font-medium px-2.5 py-1 rounded-md"
-              style={{ color: "#b45309", backgroundColor: "#b4530914" }}
+              style={{ color: "#5a6b82", backgroundColor: "#5a6b8214" }}
             >
               {sinDueno === 1
                 ? "1 acuerdo sin responsable"

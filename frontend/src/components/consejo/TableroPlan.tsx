@@ -48,7 +48,7 @@ const ESTADO_LABEL: Record<TaskStatus, string> = {
 
 const ESTADO_COLOR: Record<TaskStatus, string> = {
   pendiente:   MUTED,     // bento MUTED
-  en_progreso: "#b45309", // ámbar
+  en_progreso: "#0f766e", // verde: lo que avanza
   completada:  "#0f766e", // verde
 }
 
@@ -391,7 +391,7 @@ const VALIDACION: Record<ValidacionEstado, {
 }> = {
   validada:     { color: "#0f766e", label: "Validado por el Auditor", Icon: ShieldCheck },
   parcial:      { color: "#1d4ed8", label: "Avance parcial",          Icon: CircleDashed },
-  insuficiente: { color: "#b45309", label: "Falta sustento",          Icon: AlertTriangle },
+  insuficiente: { color: "#5a6b82", label: "Falta sustento",          Icon: AlertTriangle },
   sin_revisar:  { color: MUTED,    label: "Sin revisar",             Icon: Clock },
   revisando:    { color: BNAVY,    label: "La IA lo está leyendo…",  Icon: Loader2 },
 }
@@ -490,7 +490,7 @@ function QueSubo({ tarea }: { tarea: BoardTask }) {
               </ul>
             </div>
           )}
-          {error && <p style={{ color: "#b45309" }}>No pude cargar las opciones. Intenta de nuevo.</p>}
+          {error && <p style={{ color: "#b91c1c" }}>No pude cargar las opciones. Intenta de nuevo.</p>}
           <div className="pt-1 space-y-1.5" style={{ borderTop: `1px solid ${LINE}` }}>
             <p style={{ color: MUTED }}>¿No tienes ningún documento? No subas cualquier cosa:</p>
             <button type="button" onClick={contarle}
@@ -611,7 +611,7 @@ function DocumentosCelda({ tarea, onRefresh }: {
         )}
       </div>
 
-      {error && <p className="text-[10px] leading-snug" style={{ color: "#b45309" }}>{error}</p>}
+      {error && <p className="text-[10px] leading-snug" style={{ color: "#b91c1c" }}>{error}</p>}
 
       <input ref={inputRef} type="file" className="hidden" onChange={subir}
         accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.docx,.pptx" />
@@ -641,7 +641,7 @@ function DocumentosCelda({ tarea, onRefresh }: {
                   <button type="button" onClick={() => borrar(ev.id)}
                     aria-label={`Borrar ${ev.filename}`}
                     className="transition-colors focus-visible:outline-none focus-visible:ring-2 rounded"
-                    style={{ color: MUTED, outlineColor: "#b45309" }}>
+                    style={{ color: MUTED, outlineColor: "#5a6b82" }}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </li>
@@ -661,9 +661,9 @@ function DocumentosCelda({ tarea, onRefresh }: {
 // Chips dentro de la celda Tarea: se adaptan al estilo Monday sin tocar la rejilla.
 const AGENDA_TYPE_META: Record<string, { label: string; color: string }> = {
   informacion:  { label: "Información",  color: "#5a6b82" },
-  seguimiento:  { label: "Seguimiento",  color: "#b45309" },
+  seguimiento:  { label: "Seguimiento",  color: "#5a6b82" },
   deliberacion: { label: "Deliberación", color: "#0f766e" },
-  decision:     { label: "Decisión",     color: "#C2410C" },
+  decision:     { label: "Decisión",     color: "#152742" },
 }
 
 // ── Texto que se corta a 1-2 líneas y se abre con un toque ("Ver más"), también en celular ──
@@ -727,7 +727,7 @@ function AgendaMeta({ tarea }: { tarea: BoardTask }) {
       )}
       {tarea.decision_expected && (
         <TextoPlegable lineas={2} className="mt-1 text-[11px] leading-snug" style={{ color: MUTED }}>
-          <span className="font-bold" style={{ color: "#C2410C" }}>Decisión esperada: </span>
+          <span className="font-bold" style={{ color: "#152742" }}>Decisión esperada: </span>
           {tarea.decision_expected}
         </TextoPlegable>
       )}
@@ -765,7 +765,7 @@ function MenuTarea({ tarea, onRefresh }: { tarea: BoardTask; onRefresh: () => vo
         style={{ color: MUTED, outlineColor: BNAVY }}>
         <Ellipsis className="h-4 w-4" />
       </button>
-      {error && <p className="mt-1 text-[10px] leading-snug" style={{ color: "#b45309" }}>{error}</p>}
+      {error && <p className="mt-1 text-[10px] leading-snug" style={{ color: "#b91c1c" }}>{error}</p>}
       <MenuFlotante anchorRef={btnRef} open={open} onClose={() => setOpen(false)} ancho={250} altoEstimado={130}>
         <div role="menu" className="w-full rounded-xl shadow-lg p-1.5" style={{ border: `1px solid ${LINE}`, backgroundColor: SAND }}>
           <button type="button" role="menuitem" onClick={noPuedo} className={opcion} style={{ color: INK }}>
@@ -810,7 +810,7 @@ function TareaRow({ tarea, sugerencias, onEstado, onOwner, onRefresh }: {
         <AgendaMeta tarea={tarea} />
         {tarea.viene_de && (
           <span className="inline-flex items-center gap-1 mt-1 self-start rounded-full px-2 py-0.5 text-[10px] font-medium"
-            style={{ color: "#b45309", backgroundColor: "#b4530914", border: "1px solid #b4530933" }}>
+            style={{ color: "#5a6b82", backgroundColor: "#5a6b8214", border: "1px solid #5a6b8233" }}>
             <CornerDownRight className="h-3 w-3" />
             viene de {tarea.viene_de}
           </span>
@@ -944,10 +944,10 @@ function MesGrupo({ mes, index, unidad, sugerencias, onEstado, onOwner, onRefres
         <div className={GRID_MINW}>
           {/* Subgrupo: tareas arrastradas de meses anteriores (solo mes actual) */}
           {arrastradas.length > 0 && (
-            <div style={{ borderBottom: `1px solid ${LINE}`, backgroundColor: "#b4530908" }}>
+            <div style={{ borderBottom: `1px solid ${LINE}`, backgroundColor: "#5a6b8208" }}>
               <div className="px-4 py-2">
-                <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "#b45309" }}>
-                  Vienen de antes
+                <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "#5a6b82" }}>
+                  Por reprogramar · vienen de meses anteriores
                 </span>
               </div>
               <div>
@@ -1042,7 +1042,7 @@ export default function TableroPlan({ reloadSignal = 0 }: { reloadSignal?: numbe
     if (!fila) return
     fila.scrollIntoView({ behavior: "smooth", block: "center" })
     fila.animate(
-      [{ boxShadow: "inset 0 0 0 2px #C2410C" }, { boxShadow: "inset 0 0 0 2px #C2410C" }, { boxShadow: "inset 0 0 0 2px transparent" }],
+      [{ boxShadow: "inset 0 0 0 2px #152742" }, { boxShadow: "inset 0 0 0 2px #152742" }, { boxShadow: "inset 0 0 0 2px transparent" }],
       { duration: 4000, easing: "ease-out" },
     )
     window.history.replaceState(null, "", window.location.pathname)
@@ -1201,7 +1201,7 @@ export default function TableroPlan({ reloadSignal = 0 }: { reloadSignal?: numbe
 
       {sesionError && (
         <div role="alert" className="flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs leading-snug"
-          style={{ backgroundColor: "#b4530910", border: "1px solid #b4530933", color: "#b45309" }}>
+          style={{ backgroundColor: "#5a6b8210", border: "1px solid #5a6b8233", color: "#5a6b82" }}>
           <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
           <span>{sesionError}</span>
         </div>

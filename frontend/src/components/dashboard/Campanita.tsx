@@ -22,13 +22,13 @@ const REFRESCO_MS = 60_000
 
 const NIVEL: Record<string, { color: string; Icon: typeof Bell }> = {
   critical: { color: "#b91c1c", Icon: AlertTriangle },
-  warning:  { color: "#b45309", Icon: AlertTriangle },
+  warning:  { color: "#5a6b82", Icon: AlertTriangle },
   info:     { color: "#6C6A66", Icon: Info },
 }
 const REVISION: Record<string, { color: string; Icon: typeof Bell }> = {
   validada:     { color: "#0f766e", Icon: ShieldCheck },
   parcial:      { color: "#1d4ed8", Icon: CircleDashed },
-  insuficiente: { color: "#b45309", Icon: AlertTriangle },
+  insuficiente: { color: "#5a6b82", Icon: AlertTriangle },
   sin_revisar:  { color: "#6C6A66", Icon: FileWarning },
 }
 
@@ -167,7 +167,7 @@ export default function Campanita() {
         <Bell className="h-[18px] w-[18px]" />
         {sinVer > 0 && (
           <span aria-hidden
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C2410C] text-white text-[10px] font-bold leading-[18px] text-center tabular-nums ring-2 ring-[#F2F2F0]">
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#152742] text-white text-[10px] font-bold leading-[18px] text-center tabular-nums ring-2 ring-[#F2F2F0]">
             {sinVer > 9 ? "9+" : sinVer}
           </span>
         )}
@@ -202,7 +202,7 @@ export default function Campanita() {
                         {a.fecha && <span className="block text-[11px] text-[var(--gob-stone)]">{haceCuanto(a.fecha)}</span>}
                       </span>
                       {nuevos.has(a.clave) && (
-                        <span aria-label="Nuevo" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#C2410C]" />
+                        <span aria-label="Nuevo" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#152742]" />
                       )}
                       {a.accion && <ChevronRight className="h-4 w-4 mt-0.5 shrink-0 text-[var(--gob-stone)]" />}
                     </>

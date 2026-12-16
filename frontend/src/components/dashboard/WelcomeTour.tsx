@@ -23,7 +23,7 @@ const STEPS = [
 const FODA = [
   { verbo: "Analizamos tus", label: "fortalezas", color: "#0f766e" },
   { verbo: "Detectamos", label: "oportunidades", color: "#142849" },
-  { verbo: "Conocemos tus", label: "debilidades", color: "#b45309" },
+  { verbo: "Conocemos tus", label: "debilidades", color: "#5a6b82" },
   { verbo: "Cuidamos tus", label: "amenazas", color: "#b91c1c" },
 ]
 

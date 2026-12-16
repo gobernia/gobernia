@@ -99,7 +99,7 @@ export default function BibliotecaPage() {
                         <BadgeCheck className="h-3 w-3" /> Validado{fecha(d.validado_at) ? ` · ${fecha(d.validado_at)}` : ""}
                       </span>
                       {d.estado && (
-                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] text-amber-700">{d.estado}</span>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-600">{d.estado}</span>
                       )}
                     </div>
 

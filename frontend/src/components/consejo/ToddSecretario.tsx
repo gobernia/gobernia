@@ -105,8 +105,8 @@ function PropuestaCambio({ accion, onReemplazado, onDescartar }: {
   return (
     <div className="ml-9 rounded-xl border border-[var(--gob-rule)] bg-white p-3.5 space-y-3">
       <div className="flex items-center gap-1.5">
-        <RefreshCw className="h-3.5 w-3.5" style={{ color: "#b45309" }} />
-        <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "#b45309" }}>
+        <RefreshCw className="h-3.5 w-3.5" style={{ color: "#5a6b82" }} />
+        <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "#5a6b82" }}>
           Todd propone cambiar esta tarea
         </span>
       </div>

@@ -2,7 +2,7 @@
 import { Roadmap, KpiPilar, ResultadoEsperado } from "@/lib/roadmap"
 
 /** Acentos por pilar (muteados, on-brand). Se usan como hex en `style`, nunca como clase dinámica. */
-export const PILAR_COLORS = ["#1e3a5f", "#0f766e", "#b45309", "#6d28d9", "#b91c1c", "#334155"]
+export const PILAR_COLORS = ["#1e3a5f", "#0f766e", "#5a6b82", "#6d28d9", "#0369a1", "#334155"]
 export const pilarColor = (i: number) => PILAR_COLORS[i % PILAR_COLORS.length]
 
 export const ANIO_KEYS = ["anio1", "anio2", "anio3"] as const

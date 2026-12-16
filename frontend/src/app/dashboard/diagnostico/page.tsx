@@ -29,11 +29,10 @@ const MUTED = "#6E7686"
 const CARD  = "#FFFFFF"
 const SAND  = "#E8E3D8"
 const BNAVY = "#152742"
-const ACCENT = "#C2410C"
 const LINE  = "#E2E2DC"
 // Colores semánticos del FODA (se mantienen).
 const GREEN = "#0f766e"
-const AMBER = "#b45309"
+const AMBER = "#5a6b82"
 const RED = "#b91c1c"
 const RESUMEN_KEY = "resumen_ejecutivo"
 // El CSS global pone h1/h2/h3 en serif (Newsreader). En el bento NO queremos
@@ -415,12 +414,12 @@ export default function DiagnosticoPage() {
         </div>
         {isDatos ? (
           <Link href="/dashboard/datos"
-            className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#e64f12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
+            className="inline-flex items-center gap-2 rounded-full bg-[#152742] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#1f3a5f] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
             Completar mis datos
           </Link>
         ) : (
           <button onClick={onGenerate}
-            className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#e64f12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
+            className="inline-flex items-center gap-2 rounded-full bg-[#152742] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#1f3a5f] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
             <Sparkles className="h-4 w-4" /> {isFail ? "Reintentar" : "Generar diagnóstico"}
           </button>
         )}
@@ -469,7 +468,7 @@ export default function DiagnosticoPage() {
                   PDF
                 </button>
                 <a href="/onboarding/todd/externo"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-5 py-3 text-[13px] font-bold tracking-wide text-white transition-colors hover:bg-[#e64f12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
+                  className="inline-flex items-center gap-2 rounded-full bg-[#152742] px-5 py-3 text-[13px] font-bold tracking-wide text-white transition-colors hover:bg-[#1f3a5f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
                   <span className="hidden sm:inline">Continuar al análisis del entorno</span>
                   <span className="sm:hidden">Continuar</span>
                   <ArrowRight className="h-4 w-4" />
@@ -524,7 +523,7 @@ export default function DiagnosticoPage() {
                           <h3 className="text-base font-bold leading-tight tracking-tight" style={{ ...SANS, color: INK }}>{s.title}</h3>
                           <div className="mt-3 space-y-3">
                             {s.body.split("\n").filter(p => p.trim()).map((p, j) => {
-                              const markerColor = j % 2 === 0 ? BNAVY : ACCENT
+                              const markerColor = j % 2 === 0 ? BNAVY : MUTED
                               return (
                                 <div key={j} className="flex gap-3">
                                   <span className="mt-1.5 h-2 w-2 rounded-full shrink-0" style={{ background: markerColor }} />
@@ -566,7 +565,7 @@ export default function DiagnosticoPage() {
                 Regenerar diagnóstico
               </button>
               <a href="/onboarding/todd/externo"
-                className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#e64f12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
+                className="inline-flex items-center gap-2 rounded-full bg-[#152742] text-white text-[13px] font-bold tracking-wide px-5 py-3 hover:bg-[#1f3a5f] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gob-navy)]">
                 Continuar al análisis del entorno <ArrowRight className="h-4 w-4" />
               </a>
             </div>

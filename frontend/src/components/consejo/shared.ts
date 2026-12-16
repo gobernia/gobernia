@@ -143,7 +143,7 @@ export const PRIORIDADES: Prioridad[] = ["alta", "media", "baja"]
 
 export const PRIORIDAD_COLOR: Record<Prioridad, string> = {
   alta:  "#b91c1c",
-  media: "#b45309",
+  media: "#5a6b82",
   baja:  "#6C6A66",
 }
 

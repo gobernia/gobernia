@@ -27,10 +27,10 @@ import {
 // Colores por hex — Tailwind v4 no ve clases dinámicas.
 const NAVY = "#142849"
 const TEAL = "#0f766e"
-const AMBER = "#b45309"
+const AMBER = "#5a6b82"
 
 // Acentos por prioridad, on-brand (mismos que el roadmap).
-const PILAR_COLORS = ["#1e3a5f", "#0f766e", "#b45309", "#6d28d9", "#b91c1c", "#334155"]
+const PILAR_COLORS = ["#1e3a5f", "#0f766e", "#5a6b82", "#6d28d9", "#0369a1", "#334155"]
 const colorDe = (i: number) => PILAR_COLORS[i % PILAR_COLORS.length]
 
 export default function OrdenDelDiaCadena() {
@@ -434,7 +434,7 @@ function AnalisisDelPunto({ analisis }: { analisis?: AnalisisPunto }) {
           {filaLabel(<AlertTriangle className="h-3.5 w-3.5" />, "Desviación")}
           <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium leading-relaxed" style={{ color: desviacionColor }}>
             {hayDesviacion ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-            <span className="tabular-nums">{tareasVencidas}</span> tarea{tareasVencidas === 1 ? "" : "s"} vencida{tareasVencidas === 1 ? "" : "s"}
+            <span className="tabular-nums">{tareasVencidas}</span> tarea{tareasVencidas === 1 ? "" : "s"} por reprogramar
             <span className="text-gray-300">·</span>
             <span className="tabular-nums">{kpisSinDato}</span> indicador{kpisSinDato === 1 ? "" : "es"} sin dato
           </p>

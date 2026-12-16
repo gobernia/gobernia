@@ -203,7 +203,7 @@ export default function BoardPack({
           {warning && (
             <p
               className="text-xs leading-relaxed rounded-xl px-3.5 py-2.5 bg-gray-50"
-              style={{ color: "#b45309" }}
+              style={{ color: "#5a6b82" }}
             >
               {warning}
             </p>

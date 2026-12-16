@@ -26,7 +26,7 @@ const BONE = "#f7f5ef"
 type EstadoMeta = { label: string; bg: string; fg: string }
 const ESTADOS: Record<string, EstadoMeta> = {
   pendiente: { label: "Pendiente", bg: "#e5e7eb", fg: "#374151" },
-  en_progreso: { label: "En proceso", bg: "#fef3c7", fg: "#b45309" },
+  en_progreso: { label: "En proceso", bg: "#E6F2F0", fg: "#0f766e" },
   completada: { label: "Hecho", bg: "#d1fae5", fg: "#0f766e" },
 }
 
@@ -51,7 +51,7 @@ function fmtFecha(iso: string | null): string | null {
 const VEREDICTO: Record<string, { label: string; color: string }> = {
   validada: { label: "Validado por el Auditor", color: "#0f766e" },
   parcial: { label: "Avance parcial", color: "#1d4ed8" },
-  insuficiente: { label: "Falta sustento", color: "#b45309" },
+  insuficiente: { label: "Falta sustento", color: "#5a6b82" },
   sin_revisar: { label: "Sin revisar", color: "#6b7280" },
   revisando: { label: "El Auditor lo está leyendo…", color: NAVY },
 }
@@ -114,7 +114,7 @@ function Evidencia({ token, tarea, onSubido }: {
         </button>
         <input ref={inputRef} type="file" className="hidden" accept={ACEPTA} onChange={subir} />
       </div>
-      {error && <p className="text-xs" style={{ color: "#b45309" }}>{error}</p>}
+      {error && <p className="text-xs" style={{ color: "#b91c1c" }}>{error}</p>}
       <button type="button" onClick={alternarGuia} aria-expanded={verGuia}
         className="text-xs font-semibold underline-offset-2 hover:underline" style={{ color: NAVY }}>
         {verGuia ? "Ocultar" : "¿Qué subo?"}

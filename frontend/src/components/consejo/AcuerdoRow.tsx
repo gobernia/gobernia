@@ -125,7 +125,7 @@ export default function AcuerdoRow({
                   )}
                 </p>
               ) : (
-                <p className="text-xs font-medium" style={{ color: "#b45309" }}>
+                <p className="text-xs font-medium" style={{ color: "#5a6b82" }}>
                   Sin responsable asignado
                   {acuerdo.responsable_sugerido && (
                     <span className="font-normal text-[var(--gob-muted)]">

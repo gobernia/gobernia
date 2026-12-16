@@ -102,8 +102,8 @@ export default function GraciasPage() {
 
             {vista === "confirmando" && (
               <div className="space-y-6">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
-                  <Clock className="h-8 w-8 text-amber-600" />
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+                  <Clock className="h-8 w-8 text-slate-600" />
                 </span>
                 <div className="space-y-2">
                   <h2 className="text-base font-bold tracking-tight text-black">Estamos confirmando tu pago</h2>

@@ -41,7 +41,7 @@ const QUADS: Quad[] = [
   },
   {
     key: "debilidades", label: "Debilidades", signo: "En contra", icon: AlertTriangle,
-    bar: "bg-amber-500", chip: "text-amber-700 bg-amber-50",
+    bar: "bg-slate-500", chip: "text-slate-700 bg-slate-100",
     cell: "border-b border-gray-100 lg:border-r lg:border-b-0",
   },
   {
