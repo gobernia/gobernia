@@ -2,7 +2,8 @@
  * Avisos entre el tablero, la campanita y Todd (el botón flotante y su chat), con eventos de
  * ventana para que ninguna página tenga que conocer a las demás.
  *
- *   todd:abrir          abre el panel de Todd ({ borrador? }: texto ya escrito en su caja)
+ *   todd:abrir          abre el panel de Todd ({ borrador? }: texto ya escrito en su caja;
+ *                       { pregunta? }: se le envía a Todd en cuanto abre, p. ej. desde el Inicio)
  *   todd:cerrar         lo cierra
  *   todd:aviso          globo junto al botón de Todd ({ texto, leyendo? })
  *   todd:nuevo-mensaje  Todd dejó un mensaje en su chat (el chat y la campanita se recargan)
@@ -19,6 +20,8 @@ const emitir = (nombre: string, detail?: unknown) =>
   window.dispatchEvent(detail === undefined ? new Event(nombre) : new CustomEvent(nombre, { detail }))
 
 export const abrirTodd = (borrador?: string) => emitir("todd:abrir", borrador ? { borrador } : undefined)
+/** Abre a Todd y le manda la pregunta de una vez (la caja "¿En qué te puedo ayudar hoy?"). */
+export const preguntarATodd = (pregunta: string) => emitir("todd:abrir", { pregunta })
 export const cerrarTodd = () => emitir("todd:cerrar")
 export const avisarTodd = (aviso: ToddAviso) => emitir("todd:aviso", aviso)
 export const nuevoMensajeDeTodd = () => emitir("todd:nuevo-mensaje")

@@ -29,10 +29,14 @@ export default function ToddFlotante() {
   const [aviso, setAviso] = useState<ToddAviso | null>(null)
   // Texto que llega ya escrito en la caja de Todd (p. ej. "No puedo con la tarea «…» porque ").
   const [borrador, setBorrador] = useState<string | undefined>(undefined)
+  // Pregunta que se le manda a Todd en cuanto abre (la caja del Inicio).
+  const [pregunta, setPregunta] = useState<string | undefined>(undefined)
 
   useEffect(() => {
     const abrir = (e: Event) => {
-      setBorrador((e as CustomEvent<{ borrador?: string } | undefined>).detail?.borrador)
+      const detail = (e as CustomEvent<{ borrador?: string; pregunta?: string } | undefined>).detail
+      setBorrador(detail?.borrador)
+      setPregunta(detail?.pregunta)
       setAviso(null)
       setOpen(true)
     }
@@ -50,7 +54,7 @@ export default function ToddFlotante() {
 
   // Con el panel abierto el globo sobra: el mensaje ya está en el chat.
   const globo = open ? null : aviso
-  const abrirDesdeGlobo = () => { setBorrador(undefined); setAviso(null); setOpen(true) }
+  const abrirDesdeGlobo = () => { setBorrador(undefined); setPregunta(undefined); setAviso(null); setOpen(true) }
 
   return (
     <>
@@ -137,6 +141,7 @@ export default function ToddFlotante() {
               <ToddSecretario
                 fill
                 borrador={borrador}
+                pregunta={pregunta}
                 onTareaCambiada={() => window.dispatchEvent(new Event("todd:tarea-cambiada"))}
               />
             </motion.div>

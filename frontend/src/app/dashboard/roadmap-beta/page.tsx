@@ -95,6 +95,9 @@ export default function RoadmapBetaPage() {
             </div>
           )}
 
+          {/* Primero lo esencial: misión, visión y sus compromisos (antes vivían en el Inicio) */}
+          {loaded && hasRoadmap && <MisionVision roadmap={roadmap!} />}
+
           {/* La línea de tiempo, año por año */}
           {loaded && hasRoadmap && <RoadmapTresAnios roadmap={roadmap!} />}
 
@@ -104,6 +107,45 @@ export default function RoadmapBetaPage() {
         </PageShell>
       </main>
     </div>
+  )
+}
+
+// ── Misión, visión y compromisos ────────────────────────────────────────────
+// Lo que antes abría el Inicio ("Estrategia de un vistazo"): arriba de todo en
+// Estrategia, en tarjetas sobrias (azul marino y blanco, sin naranja).
+function MisionVision({ roadmap }: { roadmap: Roadmap }) {
+  const compromisos = (roadmap.objetivos_estrategicos ?? []).map(o => o.trim()).filter(Boolean)
+  if (!roadmap.mision && !roadmap.vision && compromisos.length === 0) return null
+  return (
+    <section className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-[26px] p-[30px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+          <p className="mb-3 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: MUTED }}>Misión</p>
+          <p className="text-sm leading-relaxed" style={{ ...SANS, color: INK }}>{roadmap.mision || "—"}</p>
+        </div>
+        <div className="rounded-[26px] p-[30px]" style={{ background: BNAVY, color: "#fff" }}>
+          <p className="mb-3 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: "rgba(255,255,255,.6)" }}>Visión</p>
+          <p className="text-sm leading-relaxed" style={SANS}>{roadmap.vision || "—"}</p>
+        </div>
+      </div>
+      {compromisos.length > 0 && (
+        <div className="rounded-[26px] p-[30px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
+          <p className="mb-4 text-[10px] font-medium uppercase tracking-widest" style={{ ...SANS, color: MUTED }}>
+            Compromisos de la visión
+          </p>
+          <ol className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+            {compromisos.map((c, i) => (
+              <li key={i} className="flex items-start gap-3 text-sm leading-snug" style={{ color: INK }}>
+                <span className="shrink-0 pt-[1px] text-xs font-semibold tabular-nums" style={{ ...SANS, color: BNAVY }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>{c}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
   )
 }
 

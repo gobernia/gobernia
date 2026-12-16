@@ -162,10 +162,12 @@ function RespuestasRevision({ revision, onResponder }: {
   )
 }
 
-export default function ToddSecretario({ onTareaCambiada, fill = false, borrador }: {
+export default function ToddSecretario({ onTareaCambiada, fill = false, borrador, pregunta }: {
   onTareaCambiada?: () => void
   /** Texto que llega ya escrito en la caja (el dueño lo completa y lo envía). */
   borrador?: string
+  /** Pregunta que se le manda a Todd en cuanto carga el historial (la caja del Inicio). */
+  pregunta?: string
   /** Si es true, Todd llena el alto de su contenedor (para el cajón lateral). */
   fill?: boolean
 }) {
@@ -259,6 +261,18 @@ export default function ToddSecretario({ onTareaCambiada, fill = false, borrador
       if (aliveRef.current) { setEscribiendo(false); setLeyendo(null) }
     }
   }
+
+  // La pregunta que llega del Inicio se envía UNA vez, ya cargado el historial (si se mandara
+  // antes, el historial recién cargado la taparía).
+  const preguntaEnviada = useRef<string | null>(null)
+  useEffect(() => {
+    const p = pregunta?.trim()
+    if (!p || cargandoHistorial || preguntaEnviada.current === p) return
+    preguntaEnviada.current = p
+    void enviarTexto(p)
+    // enviarTexto cambia en cada render; basta con reaccionar a la pregunta y al historial.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pregunta, cargandoHistorial])
 
   const hayHistorial = mensajes.length > 0
   // Los botones de respuesta solo van bajo el ÚLTIMO mensaje, si es un aviso de revisión que pide algo.

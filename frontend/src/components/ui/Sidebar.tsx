@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Home, Users, FileSearch, Library,
-  Settings, LogOut, Menu, X, ImagePlus, Loader2, UsersRound, MessagesSquare, ShieldCheck,
+  Settings, LogOut, Menu, X, ImagePlus, Loader2, UsersRound, ShieldCheck,
 } from "lucide-react"
 import { Map, CalendarCheck } from "lucide-react"
 import { supabase } from "@/lib/supabase"
@@ -18,8 +18,8 @@ import { esAdmin } from "@/lib/admin"
 // (clic para cambiarlo). Abajo, el logo de Gobernia sobre "Mi perfil". La pestaña
 // activa usa el "hueco" (.sb-active) que se recorta hacia el contenido (papel).
 const LINKS = [
+  // El Inicio es la página del Secretario (Todd al centro).
   { href: "/dashboard", label: "Inicio", exact: true, icon: Home },
-  { href: "/dashboard/inicio-beta", label: "Secretario", exact: false, icon: MessagesSquare },
   { href: "/dashboard/diagnostico", label: "Diagnóstico", exact: false, icon: FileSearch },
   { href: "/dashboard/roadmap-beta", label: "Estrategia", exact: false, icon: Map },
   { href: "/dashboard/plan-anual", label: "Plan anual", exact: false, icon: CalendarCheck },
